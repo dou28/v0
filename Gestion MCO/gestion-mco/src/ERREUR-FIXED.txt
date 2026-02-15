@@ -1,0 +1,61 @@
+════════════════════════════════════════════════════════════════════════════════
+  🚨 ERREUR "infinite recursion" DÉTECTÉE !
+════════════════════════════════════════════════════════════════════════════════
+
+ERREUR ACTUELLE :
+  infinite recursion detected in policy for relation "organization_members"
+
+════════════════════════════════════════════════════════════════════════════════
+  ⚡ SOLUTION IMMÉDIATE (3 MINUTES)
+════════════════════════════════════════════════════════════════════════════════
+
+ÉTAPE 1 : Ouvrir Supabase Dashboard
+  → https://supabase.com/dashboard
+  → Sélectionnez votre projet
+  → Cliquez sur "SQL Editor" (menu de gauche)
+
+ÉTAPE 2 : Copier le script de correction
+  → Ouvrez le fichier : /fix-rls-NOW.sql
+  → Copiez TOUT le contenu (Ctrl+A puis Ctrl+C)
+
+ÉTAPE 3 : Exécuter dans Supabase
+  → Collez dans SQL Editor (Ctrl+V)
+  → Cliquez sur "Run"
+  → Attendez le message : ✅ "CORRECTION APPLIQUÉE AVEC SUCCÈS"
+
+ÉTAPE 4 : Recharger l'application
+  → Dans votre navigateur : Ctrl+Shift+R (ou Cmd+Shift+R sur Mac)
+  → Reconnectez-vous
+  → ✅ L'erreur devrait avoir disparu !
+
+════════════════════════════════════════════════════════════════════════════════
+  📚 GUIDES DISPONIBLES
+════════════════════════════════════════════════════════════════════════════════
+
+  ⭐ START-HERE.md         → Point de départ si erreur
+  ⭐ FIX-MAINTENANT.md     → Guide détaillé de correction
+  ⭐ COMMANDES-RAPIDES.md  → Commandes à copier-coller
+  
+  📖 QUICK-START.md        → Installation rapide
+  📖 INSTALLATION.md       → Guide complet
+  📖 TROUBLESHOOTING.md    → Solutions aux problèmes
+  📖 INDEX.md              → Liste de tous les fichiers
+
+════════════════════════════════════════════════════════════════════════════════
+  🔧 SCRIPTS SQL
+════════════════════════════════════════════════════════════════════════════════
+
+  ⚡ /fix-rls-NOW.sql                  → Correction de l'erreur
+  📜 /setup-supabase-complete.sql      → Installation complète
+
+════════════════════════════════════════════════════════════════════════════════
+  ⚡ ACTION REQUISE
+════════════════════════════════════════════════════════════════════════════════
+
+  1. Exécutez /fix-rls-NOW.sql dans Supabase
+  2. Rechargez l'application (Ctrl+Shift+R)
+  3. Reconnectez-vous
+
+════════════════════════════════════════════════════════════════════════════════
+
+Pour plus de détails, consultez START-HERE.md

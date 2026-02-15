@@ -1,0 +1,25 @@
+Code complet à déployer via Supabase Dashboard → Edge Functions → telegram-webhook → Edit
+
+Le fichier index.ts local contient déjà le code complet avec :
+- Choix Chauffeurs/Véhicules après sélection organisation
+- Multi-sélection pour chauffeurs ET véhicules
+- Génération récap avec huile/liquide/pneus
+
+INSTRUCTIONS :
+1. Va sur https://supabase.com/dashboard/project/pqfatdcrzmvqlolnmxkb/functions
+2. Clique sur "telegram-webhook"
+3. Clique "Edit"
+4. Copie TOUT le contenu du fichier :
+   supabase/functions/telegram-webhook/index.ts
+5. Colle-le dans l'éditeur Dashboard
+6. Clique "Deploy"
+7. Teste dans Telegram :
+   - /start
+   - Choisis une org
+   - Tu verras : 🚗 Véhicules | 👤 Chauffeurs
+   - Clique Véhicules → 📋 Multi-sélection
+   - Sélectionne plusieurs plaques (✅)
+   - 🚀 Valider → choisis Huile/Liquide/Pneus
+   - 🚀 Générer → récap formaté !
+
+Le même flux fonctionne pour les chauffeurs.

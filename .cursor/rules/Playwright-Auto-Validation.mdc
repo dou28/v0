@@ -1,0 +1,55 @@
+---
+description: Validation automatique Playwright pour Cursor (Mode Fantôme)
+globs: **/*
+alwaysApply: true
+---
+# 🤖 PLAYWRIGHT AUTO-VALIDATION (Mode Fantôme)
+
+Playwright est installé **uniquement pour ton usage automatique**. L'utilisateur n'a pas besoin de l'utiliser, ni même de l'ouvrir.
+
+## 🎯 Règle de Validation Automatique
+
+**AVANT de dire qu'une modification est terminée**, lance automatiquement :
+
+```bash
+npx playwright test --project=chromium
+```
+
+### Comportement attendu :
+
+1. **Si le test passe** ✅ : Tu peux confirmer que la modification est terminée.
+2. **Si le test échoue** ❌ : 
+   - Analyse l'erreur
+   - Répare le code automatiquement
+   - Relance le test
+   - Ne dis pas "c'est terminé" tant que le test ne passe pas
+
+### Tests à surveiller particulièrement :
+
+- **Test CRUD Véhicules** : Si la modification de véhicule échoue, vérifie les politiques RLS UPDATE sur `vehicles`
+- **Test Supabase** : Si la connexion échoue (401/403), vérifie le JWT et les permissions
+- **Test Session** : Si le rôle admin n'est pas détecté, vérifie `user_profiles.role`
+
+## 🚫 Ce que l'utilisateur NE doit PAS faire
+
+- ❌ Lancer manuellement `npm run test:audit`
+- ❌ Ouvrir l'interface Playwright UI
+- ❌ Se préoccuper des résultats Playwright
+
+**C'est ton outil de vérification, pas le sien.**
+
+## 📝 Exemple d'utilisation
+
+```
+User: "Répare le bug de modification véhicule"
+Assistant: 
+  1. Analyse le problème
+  2. Répare le code
+  3. [AUTO] Lance: npx playwright test --project=chromium
+  4. Si échec → Répare → Relance
+  5. Si succès → "✅ Modification terminée et validée"
+```
+
+---
+
+**Note** : Cette règle s'applique automatiquement. Tu n'as pas besoin de demander la permission pour lancer Playwright.

@@ -1,0 +1,21 @@
+
+nul
+NUL
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Exclure le repo Git imbriquÃ©
+Gestion MCO/gestion-mco/.git
+
+# Token GitHub (ne jamais commiter)
+Token github auto update.txt
+
+# Fichiers trop volumineux pour GitHub (>100 Mo)
+DISTRIBUTION/
+.grepai/

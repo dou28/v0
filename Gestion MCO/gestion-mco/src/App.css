@@ -1,0 +1,135 @@
+/* 🎨 DESIGN CYBER-MODERN : Violet Profond → Bleu Électrique */
+
+:root {
+  --cyber-violet: #2e1065;
+  --cyber-blue: #3b82f6;
+  --neon-purple: #a855f7;
+  --neon-blue: #60a5fa;
+  --glass-bg: rgba(46, 16, 101, 0.2);
+  --glass-border: rgba(168, 85, 247, 0.3);
+  /* Safe area pour barre système iOS / encoche */
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+}
+
+/* 🌌 Fond global : Blanc en clair, Dégradé en sombre */
+/* Un seul scroll : le contenu défile dans le wrapper principal, pas body ni enfants imbriqués */
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  height: 100%;
+  overflow: hidden;
+  background: white;
+  background-attachment: fixed;
+  color: #1e293b;
+}
+
+/* Conteneur de scroll unique : hauteur viewport pour que la molette fonctionne sur PC */
+.app-scroll-wrapper {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+.app-scroll-wrapper:focus {
+  outline: none;
+}
+
+html.dark, html.dark body, html.dark #root {
+  background: linear-gradient(135deg, var(--cyber-violet) 0%, #4c1d95 25%, #5b21b6 50%, var(--cyber-blue) 100%) !important;
+  color: white !important;
+}
+
+/* Bordures adaptées selon le thème */
+.dark *, .dark *::before, .dark *::after {
+  border-color: var(--glass-border) !important;
+}
+
+/* 🔮 Glassmorphism pour mode sombre uniquement */
+.dark .card, .dark [class*="Card"], .dark [class*="Dialog"], .dark [class*="Sheet"], .dark [role="dialog"] {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: 0 8px 32px 0 rgba(168, 85, 247, 0.3) !important;
+}
+
+/* 📝 INPUTS & FORMULAIRES : Mode sombre uniquement */
+.dark input, .dark textarea, .dark select, .dark [class*="Input"], .dark [class*="Textarea"], .dark [class*="Select"] {
+  background: rgba(46, 16, 101, 0.5) !important;
+  color: white !important;
+  border: 1px solid var(--neon-purple) !important;
+}
+
+.dark input::placeholder, .dark textarea::placeholder {
+  color: rgba(168, 85, 247, 0.5) !important;
+}
+
+.dark input:focus, .dark textarea:focus, .dark select:focus {
+  outline: 2px solid var(--neon-blue) !important;
+  border-color: var(--neon-blue) !important;
+}
+
+/* 📋 OPTIONS DE DROPDOWN : Mode sombre uniquement */
+.dark option, .dark [role="option"] {
+  background: #2e1065 !important;
+  color: white !important;
+  padding: 8px !important;
+}
+
+/* 🎯 BOUTONS : Mode sombre uniquement */
+.dark button, .dark [class*="Button"] {
+  background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue)) !important;
+  color: white !important;
+  border: 1px solid var(--neon-purple) !important;
+}
+
+.dark button:hover, .dark [class*="Button"]:hover {
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.6) !important;
+  transform: translateY(-2px);
+}
+
+/* Retour tactile mobile : pression sous le doigt (app native) */
+button:active, [role="button"]:active,
+.touch-press:active {
+  transform: scale(0.95);
+}
+button, [role="button"], .touch-press {
+  transition: transform 0.1s ease-out;
+}
+
+/* 📊 LABELS : Mode sombre uniquement */
+.dark label, .dark [class*="Label"] {
+  color: var(--neon-purple) !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* 📑 TITRES : Mode sombre uniquement */
+.dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
+  background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700 !important;
+}
+
+/* 💬 TEXTE : Mode sombre uniquement */
+.dark p, .dark span, .dark div {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* 🚫 Mode sombre : éliminer les fonds blancs/gris */
+.dark [class*="bg-white"], .dark [class*="bg-gray"], .dark [class*="bg-slate"] {
+  background: var(--glass-bg) !important;
+}
+
+/* ✨ BORDURES NÉON pour hover - Mode sombre uniquement */
+.dark [class*="Card"]:hover, .dark [class*="Dialog"]:hover {
+  border-color: var(--neon-purple) !important;
+  box-shadow: 0 0 30px rgba(168, 85, 247, 0.5) !important;
+}

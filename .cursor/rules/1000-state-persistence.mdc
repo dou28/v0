@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Gestion de l'état global et persistance locale
+globs: src/context/**/*.tsx, src/store/**/*.ts
+---
+# 💾 STATE PERSISTENCE
+- **Hydration Check** : Avant d'afficher l'UI, vérifie si les données sont chargées (`isHydrated`).
+- **LocalStorage Sync** : Sauvegarde l'état du formulaire en cours dans le `localStorage` toutes les 5 secondes pour éviter les pertes en cas de crash.
+- **Race Conditions** : Empêche deux requêtes identiques de partir en même temps (Cancel previous request).

@@ -1,0 +1,12 @@
+Description : Règle maîtresse pour l'autonomie du chatbot, la gestion des outils et la réconciliation chauffeur-véhicule. Globs : src/components/chat/**, src/api/ai/**
+
+🧠 LOGIQUE DE L'AGENT AUTONOME
+Identification de l'expéditeur : Avant toute action, l'IA doit identifier l'utilisateur (via session ou numéro WhatsApp).
+
+Réconciliation Contextuelle : Si un kilométrage est envoyé, l'IA doit chercher dans Supabase quel véhicule est actuellement assigné à ce chauffeur.
+
+Actions Silencieuses : L'IA doit utiliser les tools pour mettre à jour la DB, créer le dossier Drive et remplir le Google Sheet sans demander confirmation à chaque étape.
+
+Autonomie Drive : Ranger les fichiers dans le Drive racine (ID: 1-iYTqLxiYQUDlwHloqlQknfrxAJnAk32) par immatriculation (dossier par véhicule).
+
+Vision : Capacité à extraire les données des tickets d'essence ou compteurs par simple upload d'image.

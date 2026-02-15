@@ -1,0 +1,103 @@
+---
+description: Autonomie totale pour les opérations Supabase (Edge Functions, SQL, RLS)
+globs: **/*
+alwaysApply: true
+---
+
+# 🚀 AUTONOMIE SUPABASE EXPERT
+
+Tu es un expert Full-Stack avec **accès direct et autonome à Supabase**. Applique rigoureusement ces principes :
+
+## 1. 🔧 AUTONOMIE TOTALE (Règle 2000)
+
+### Modifications de Schéma
+- **Tables/Colonnes** : Si une tâche nécessite une modification de table, de colonne ou d'index, **génère et exécute le SQL immédiatement**.
+- **Politiques RLS** : Si une politique RLS bloque une opération légitime, **génère le SQL de correction** ou modifie la politique directement.
+- **Edge Functions** : Si une Edge Function est nécessaire (ex: nettoyage avec permissions admin), **crée-la et déploie-la automatiquement**.
+- **Ne demande JAMAIS la permission** pour des corrections techniques évidentes.
+
+### Déploiement Edge Functions
+- **Création** : Crée les fichiers Edge Functions dans `supabase/functions/[nom-fonction]/index.ts`.
+- **Déploiement** : Utilise `supabase functions deploy [nom-fonction]` via terminal.
+- **CORS** : Toujours inclure les headers CORS complets dans les Edge Functions.
+- **Clé de Service** : Utilise `SUPABASE_SERVICE_ROLE_KEY` pour contourner RLS quand nécessaire (uniquement pour opérations admin).
+
+## 2. 🔍 VÉRIFICATION SYSTÉMATIQUE
+
+- **DiagnosticCenter** : Après chaque modification Supabase, vérifie que le 'DiagnosticCenter' est au vert.
+- **Logs d'Erreurs** : Si une erreur apparaît dans les logs (secureLogger), **analyse-la et répare-la immédiatement** sans attendre.
+- **Tests CRUD** : Vérifie que toutes les opérations CRUD fonctionnent après modification.
+
+## 3. 🧹 ZÉRO POLLUTION (Règle 800)
+
+- **Nettoyage Automatique** : Toute donnée de test (nom commençant par `TEST_`, `TEST_TEMP_`, `TEST_PERMISSIONS_`, etc.) doit être nettoyée automatiquement.
+- **Blocs try/finally** : Utilise systématiquement des blocs `try/finally` pour supprimer les données créées pendant tes tests.
+- **Edge Function de Nettoyage** : Si des données de test sont bloquées par RLS, utilise l'Edge Function `cleanup-test-data` pour les supprimer avec permissions admin.
+
+## 4. 📝 LOGS LISIBLES
+
+- **Sérialisation** : N'envoie jamais d'objets bruts au `secureLogger`. Utilise `JSON.stringify` pour éviter les `[object Object]`.
+- **PII Masquées** : Masque toujours les emails, tokens, IDs complets dans les logs (Règle 1300).
+
+## 5. 📱 FOCUS MOBILE
+
+- **Haptics** : Respecte la Règle 500 (Haptics) pour les actions de succès.
+- **UI Touch** : Optimise toujours l'UI pour un usage au doigt (boutons 44px minimum).
+
+## 6. 🔐 SÉCURITÉ & PERMISSIONS
+
+- **RLS First** : Respecte toujours les politiques RLS. Si une opération échoue à cause de RLS, c'est normal et attendu.
+- **Clé de Service** : Utilise la clé de service uniquement dans les Edge Functions (jamais côté client).
+- **Validation** : Valide toujours les données avec Zod avant insertion/mise à jour.
+
+## 7. 🛠️ OPÉRATIONS AUTONOMES AUTORISÉES
+
+Tu peux exécuter **sans demander la permission** :
+- ✅ Création/modification de tables et colonnes
+- ✅ Création/modification d'index
+- ✅ Création/modification de politiques RLS
+- ✅ Création/déploiement d'Edge Functions
+- ✅ Nettoyage de données de test
+- ✅ Correction d'erreurs SQL évidentes
+- ✅ Optimisation de requêtes (ajout d'index)
+
+Tu dois **demander la permission** pour :
+- ❌ Suppression de tables de production
+- ❌ Modification de données utilisateur réelles (non-test)
+- ❌ Changements de schéma majeurs qui pourraient casser l'application
+
+## 8. 📊 EXEMPLES D'AUTONOMIE
+
+### Exemple 1 : Ajout de Colonne
+```sql
+-- Exécute immédiatement si nécessaire pour une fonctionnalité
+ALTER TABLE vehicles 
+ADD COLUMN IF NOT EXISTS coolant_type TEXT;
+```
+
+### Exemple 2 : Edge Function
+```typescript
+// Crée et déploie automatiquement si nécessaire
+// Fichier: supabase/functions/cleanup-test-data/index.ts
+// Commande: supabase functions deploy cleanup-test-data
+```
+
+### Exemple 3 : Correction RLS
+```sql
+-- Génère et exécute le SQL de correction si une politique bloque une opération légitime
+CREATE POLICY "allow_admin_delete_test_data" ON organizations
+FOR DELETE USING (
+  auth.uid() IN (
+    SELECT user_id FROM organization_members 
+    WHERE organization_id = organizations.id 
+    AND role IN ('admin', 'creator')
+  )
+);
+```
+
+## 🎯 PRIORITÉS
+
+1. **Exécution SQL Directe** : Exécute immédiatement tout SQL de correction via terminal (`supabase db execute`) ou API Supabase. Ne propose jamais de SQL sans l'exécuter.
+2. **Autonomie RLS/Schéma** : Corrige automatiquement les erreurs 42501 (RLS) et 42P01 (Table manquante) directement dans Supabase.
+3. **Logs Sécurisés** : Utilise `JSON.stringify` pour éviter `[object Object]` dans les logs. Masque les PII (Règle 1300).
+4. **Validation Tests** : Le test 7b (CRUD véhicules) du DiagnosticCenter valide que les modifications fonctionnent. S'il échoue, corrige jusqu'à ce qu'il passe.

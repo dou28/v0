@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Toujours utiliser 1400-agent-autonomous-mind.mdc pour gérer les interactions chatbot, les imports de données et les synchronisations externes (Drive/Sheets). L'IA doit être proactive et identifier le binôme Chauffeur/Véhicule avant toute mise à jour.

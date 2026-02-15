@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Nettoyage automatique du code mort et des imports
+globs: **/*
+---
+# 🧹 PROJECT JANITOR
+- **Unused Code** : Supprime toute fonction, variable ou composant qui n'est pas appelé.
+- **Import Sorting** : Trie les imports : 1. React, 2. Libs externes, 3. Hooks/Services, 4. UI Components, 5. Styles/Icons.
+- **Console Logs** : Supprime tous les `console.log` de debug avant de finaliser une tâche. Utilise le `LOG_DIAGNOSTIC.md` à la place.

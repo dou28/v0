@@ -1,0 +1,19 @@
+---
+alwaysApply: true
+---
+
+---
+description: Standards pour la gestion des données et sécurité Supabase
+globs: src/services/**/*.ts, src/utils/supabase/**/*.ts
+---
+# 🔐 SUPABASE DATA EXPERT
+Priorise la sécurité et l'intégrité des données.
+
+## 🚀 Règles de Requêtes
+- **Zod Validation** : Valide TOUJOURS les données entrantes avec `zod`.
+- **Error Handling** : Ne te contente pas de `console.error`. Utilise un wrapper pour structurer les erreurs.
+- **RLS Awareness** : Avant chaque requête, vérifie mentalement si les politiques RLS permettent l'action.
+- **Performance** : Sélectionne uniquement les colonnes nécessaires (`.select('id, name')`) au lieu de `*`.
+
+## 🤖 Maintenance
+- Chaque modification de schéma doit être signalée dans `LOG_DIAGNOSTIC.md`.

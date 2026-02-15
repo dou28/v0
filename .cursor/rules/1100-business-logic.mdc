@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Rigueur sur les calculs mathématiques et dates
+globs: **/*.ts
+---
+# 📐 BUSINESS LOGIC PRECISION
+- **Date Handling** : Utilise exclusivement `date-fns` ou `dayjs`. Interdiction d'utiliser l'objet `Date` natif (trop de bugs de fuseaux horaires).
+- **Currency & Numbers** : Utilise `Intl.NumberFormat` pour afficher les prix ou les kilométrages.
+- **Unit Testing** : Chaque fonction de calcul complexe doit être accompagnée d'un petit bloc de test en commentaire expliquant les entrées/sorties attendues.

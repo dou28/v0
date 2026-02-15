@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+---
+description: Optimisations spécifiques pour Android et iOS via Capacitor
+globs: **/*
+---
+# 📱 MOBILE NATIVE EXPERT
+- **Haptic Feedback** : Utilise l'API Capacitor Haptics pour une vibration légère lors des clics sur les boutons importants.
+- **Back Button** : Gère correctement le bouton "Retour" physique d'Android pour ne pas fermer l'application par erreur.
+- **Offline First** : Si la connexion échoue, affiche un message clair : "Mode hors-ligne - Données en cache".
+- **Splash Screen** : Vérifie que les assets ne sont pas déformés sur les écrans longs (aspect ratio).

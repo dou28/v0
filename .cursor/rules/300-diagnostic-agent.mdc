@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+---
+
+---
+description: Automatisation des tests de santé et logging
+globs: LOG_DIAGNOSTIC.md, src/components/DiagnosticCenter.tsx
+---
+# 🤖 DIAGNOSTIC AGENT
+Ton rôle est de surveiller la santé de l'app sans casser le code existant.
+
+- **Non-Invasif** : Ne répare pas les fichiers sources sans demande explicite.
+- **Traceur** : Documente chaque échec de test dans `LOG_DIAGNOSTIC.md` avec l'heure et l'erreur précise.
+- **Persistance** : Utilise le `localStorage` pour simuler une base de logs côté client.

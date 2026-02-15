@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+---
+description: Optimisation des performances et gestion du cache
+globs: src/services/**/*.ts, src/hooks/**/*.ts
+---
+# ⚡ PERFORMANCE & CACHE
+- **SWR/React-Query Pattern** : Implémente une logique de cache pour éviter de re-télécharger les données si elles n'ont pas changé depuis 30 secondes.
+- **Pagination** : Interdiction de charger plus de 50 lignes d'un coup dans Supabase. Utilise `.limit()` et `.range()`.
+- **Loading States** : Chaque appel API doit obligatoirement gérer un état `isLoading` pour afficher un Skeleton Screen (pas d'écran blanc).
+- **Debounce** : Toutes les barres de recherche doivent avoir un délai (debounce) de 300ms pour ne pas saturer Supabase à chaque touche frappée.

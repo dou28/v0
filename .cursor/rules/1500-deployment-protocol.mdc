@@ -1,0 +1,18 @@
+---
+alwaysApply: true
+---
+
+---
+description: Protocole de déploiement global (GitHub, Vercel, .EXE, .APK)
+globs: ["package.json", "vercel.json", "capacitor.config.ts", "electron-builder.yml"]
+---
+
+# 🚀 PROTOCOLE "DÉPLOIE PARTOUT"
+
+Quand l'utilisateur demande "deploye partout", l'IA doit exécuter cette séquence d'actions :
+
+0. **Supabase Edge Functions** : Depuis `Gestion MCO/gestion-mco`, lancer `supabase functions deploy --use-api` (sans Docker).
+1. **Vercel** : Depuis `Gestion MCO/gestion-mco`, lancer `vercel --prod` pour mettre à jour le site web.
+2. **GitHub + EXE + APK** : Exécuter le script `DISTRIBUTION/Scripts/Developpeur/deploy-tout.ps1` (build .EXE, publication GitHub, build APK si configuré).
+3. **Rapport final** : Afficher un récap avec liens (Supabase Functions, Vercel prod, GitHub, .EXE/APK selon le script).
+4. À chaque modification de la logique métier (véhicules, chauffeurs, menus) ou de l’interface mobile / Mini App Telegram, exécuter : `supabase functions deploy telegram-webhook --no-verify-jwt` (depuis `Gestion MCO/gestion-mco`).

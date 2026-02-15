@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Audit de sécurité permanent
+globs: **/*
+---
+# 🔒 SECURITY AUDIT
+- **PII Protection** : Ne jamais afficher d'informations personnelles (email, tel) en clair dans les logs ou les consoles.
+- **Input Sanitization** : Nettoie chaque entrée utilisateur pour éviter les injections XSS.
+- **Dependency Scan** : Alerte-moi si tu suggères une bibliothèque npm qui semble peu fiable ou obsolète.

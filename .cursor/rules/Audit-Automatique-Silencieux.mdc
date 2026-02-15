@@ -1,0 +1,19 @@
+---
+alwaysApply: true
+---
+
+## 🛠️ RÈGLE : AUDIT AUTOMATIQUE & VÉRIFICATION DES OUTILS
+
+### 1. Auto-Vérification Systématique
+- **Zéro Validation Aveugle** : Ne me dis jamais "C'est réparé" sans avoir testé. 
+- **Usage du Terminal** : Tu dois utiliser le terminal pour vérifier tes changements.
+- **Playwright en Fond** : Lance `npx playwright test` en arrière-plan après chaque modification majeure. Si le test échoue, tu dois corriger ton code avant de me répondre. Je ne veux pas voir l'interface Playwright, gère tout via les logs du terminal.
+
+### 2. Diagnostic Compact & Réel
+- **Simplification** : Réduis le `DiagnosticCenter.tsx` au strict minimum (4 indicateurs max).
+- **Test de Vérité** : Un test "Vert" doit correspondre à une opération SQL réussie (ex: un `UPDATE` réel dans Supabase).
+- **Codes d'Erreur Bruts** : En cas d'échec, affiche le code d'erreur direct (401, 403, 42501). Ne masque jamais une erreur derrière un message générique.
+
+### 3. Investigation Autonome des Erreurs
+- Si tu vois `[object Object]` dans les logs, ta priorité absolue est de corriger le logger pour afficher l'erreur réelle.
+- Si une modification échoue, vérifie immédiatement les politiques RLS dans Supabase et le schéma Zod sans que je te le demande.

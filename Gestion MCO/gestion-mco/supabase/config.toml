@@ -1,0 +1,6 @@
+# Configuration Supabase (Edge Functions, etc.)
+# Voir : https://supabase.com/docs/guides/functions/function-configuration
+
+# Webhook Telegram : pas de JWT (Telegram n'envoie pas de Bearer token)
+[functions.telegram-webhook]
+verify_jwt = false

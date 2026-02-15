@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "lastUpdated": "2026-01-10T23:00:00.000Z",
+  "layout": {
+    "userMenu": {
+      "zIndex": 10000000,
+      "safeZone": 80,
+      "position": "fixed",
+      "autoPosition": true
+    },
+    "adminBackdoor": {
+      "zIndex": 999999,
+      "enabled": true,
+      "hotkey": "Ctrl+Alt+B"
+    },
+    "styleTweaker": {
+      "enabled": true,
+      "hotkey": "Ctrl+Alt+A"
+    }
+  },
+  "autoFix": {
+    "enabled": true,
+    "detectOverlaps": true,
+    "minimumSpacing": 80,
+    "excludedElements": [
+      ".vortex-background",
+      ".style-tweaker-panel"
+    ]
+  },
+  "theme": {
+    "preventTransparentConflicts": true,
+    "forceOpaqueMenus": true
+  }
+}

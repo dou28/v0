@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Gestion des conflits entre le build Web (Vercel) et Desktop (Electron)
+globs: **/*
+---
+# 🔄 HYBRID BUILD MANAGER
+- **Isomorphic Checks** : Avant d'utiliser `window.ipcRenderer` ou des APIs Node.js, vérifie TOUJOURS : `if (typeof window !== 'undefined' && window.process?.type === 'renderer')`.
+- **Dynamic Imports** : Utilise `import()` dynamique pour les librairies qui ne fonctionnent que sur Windows afin de ne pas faire planter le build Vercel.
+- **Conditional UI** : Masque les boutons "Télécharger la mise à jour .exe" si l'utilisateur est sur la version Web.

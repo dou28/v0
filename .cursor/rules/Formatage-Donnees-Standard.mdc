@@ -1,0 +1,24 @@
+---
+alwaysApply: true
+---
+
+Instructions :
+Tu dois rigoureusement appliquer ces règles de mise en forme pour l'affichage et l'enregistrement des données :
+
+1. Formatage du Kilométrage :
+
+Tout nombre représentant un kilométrage doit inclure un espace insécable comme séparateur de milliers.
+
+Exemples : 29052 devient 29 052, 458258 devient 458 258.
+
+2. Formatage des Noms (Surnoms/Famille) :
+
+Tous les noms doivent être convertis entièrement en MAJUSCULES.
+
+Exemple : Dupont devient DUPONT.
+
+3. Formatage des Textes (Capitalisation) :
+
+Applique une majuscule à la première lettre de chaque mot (Title Case) pour les descriptions, les modèles ou les champs de texte général.
+
+Exemple : moteur diesel turbo devient Moteur Diesel Turbo.

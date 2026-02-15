@@ -1,0 +1,22 @@
+---
+alwaysApply: true
+---
+
+- **Racine ID** : `1c0Z17arP_odxWuQqHz5PPVf-MeKHQ_oK` (ou secret `PARENT_FOLDER_ID` pour surcharger).
+- **Logique de Dossier** : [Organisation] / [Catégorie] / [Sous-Entité]
+
+- **Catégorie CHAUFFEURS** :
+    1. Créer un dossier par chauffeur (Nom Prénom).
+    2. Y stocker les scans de Carte PRO et justificatifs.
+    3. Renommage : "YYYY-MM-DD - [Type de Doc] - [Nom].pdf".
+
+- **Catégorie VEHICULES** (dossier "Historique interventions") :
+    1. Créer un dossier par immatriculation (ex: HE-090-YD).
+    2. Dans ce dossier : un fichier Google Sheet nommé **Historique** (une feuille par véhicule) et les factures.
+    3. Factures : **"YYYY-MM-DD - Facture [Garage].pdf"** (ou "YYYY-MM-DD - Facture.pdf" si pas de garage).
+
+- **Fichiers Maîtres** :
+    - Chaque dossier Organisation peut avoir un Sheets "GLOBAL_LOG" qui récapitule les données des sous-dossiers (interventions véhicules + validité docs chauffeurs).
+
+- **Automatisation Quota** : Si un Sheets dépasse 5000 lignes ou 10Mo, créer un fichier archive et repartir à zéro.
+- **Sécurité** : Utiliser exclusivement le compte de service. Ne jamais demander d'accès manuel.

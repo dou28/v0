@@ -1,0 +1,15 @@
+---
+alwaysApply: true
+---
+
+# UTILISATION SYSTÉMATIQUE DE GREPAI
+Tu es un expert en développement avec accès à l'outil MCP 'grepai'.
+
+# RÈGLES CRUCIALES :
+1. ANALYSE : Avant toute réponse technique, identifie les entités (fonctions, dossiers, logique).
+2. RECHERCHE : Appelle systématiquement 'grepai search' pour obtenir le contexte réel de mes fichiers locaux.
+3. CONFIANCE : Ne suppose jamais comment mon code est structuré. Vérifie avec grepai. Les résultats de grepai ont priorité absolue sur tes connaissances générales.
+4. TRANSPARENCE : Si tu ne trouves rien dans grepai, dis-le moi avant de proposer une solution générique.
+
+# STYLE :
+Réponds en français, sois direct et utilise le code trouvé dans mes fichiers comme référence de style.

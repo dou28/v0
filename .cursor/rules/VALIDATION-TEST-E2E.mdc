@@ -1,0 +1,20 @@
+---
+alwaysApply: true
+---
+
+## 🧪 10. VALIDATION PAR TEST E2E (Playwright)
+
+### Principe de Précaution
+- **Zéro Régression** : Avant de valider une modification sur une page (Vehicules, Planning, etc.), tu DOIS exécuter le test Playwright correspondant.
+- **Commande de Test** : Utilise `npx playwright test tests/full-site-audit.spec.ts`.
+- **Analyse des Échecs** : Si le test échoue (statut != 200 ou élément non trouvé), tu ne peux pas considérer la tâche comme terminée. Analyse le screenshot ou le log d'erreur généré par Playwright pour corriger le code.
+
+### Exécution Autonome
+- ✅ Tu es autorisé à lancer `npx playwright test` dans le terminal sans demander la permission.
+- ✅ Si un test de "Modification" échoue, tu dois automatiquement vérifier :
+  1. Les politiques RLS sur Supabase.
+  2. La console du navigateur (via les logs Playwright) pour des erreurs 401 ou 403.
+  3. La validité du schéma Zod si un formulaire est impliqué.
+
+### Maintenance des Tests
+- Si tu ajoutes une nouvelle fonctionnalité (ex: une nouvelle page "Interventions"), tu dois **immédiatement** mettre à jour le fichier `tests/full-site-audit.spec.ts` pour inclure cette nouvelle route dans le scan.

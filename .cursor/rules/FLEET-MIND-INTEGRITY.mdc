@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Utilise systématiquement les fichiers 1400 et 1500 dans .cursor\rules pour piloter l'Assistant Flotte. L'IA doit être capable de vérifier l'intégrité des tables Supabase et de gérer les déploiements APK/EXE sur commande.

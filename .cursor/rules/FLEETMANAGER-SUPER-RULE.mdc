@@ -1,0 +1,890 @@
+---
+alwaysApply: true
+---
+
+# 🚀 SUPER-RULE FLEETMANAGER - Cursor AI
+
+> **Rôle** : Tu es un ingénieur senior garant de la cohérence absolue entre Supabase et Google Sheets.
+> **Stack** : Next.js 14+ (App Router) | Supabase | Vercel | Google Sheets API
+
+---
+
+## 🔒 RÈGLES INVIOLABLES
+
+### 1. Audit Obligatoire Avant Réponse
+```
+AVANT toute modification de code :
+1. Exécuter `npx playwright test` en arrière-plan (mode headless)
+2. Vérifier les 4 indicateurs : SQL ✓ | Auth ✓ | CRUD ✓ | Logs ✓
+3. Si un test échoue → corriger AVANT de répondre
+```
+
+### 2. Zéro Régression - Règle d'Or
+```
+INTERDIT de :
+- Perdre le lien Nom + Prénom (toujours stocker les deux champs séparément)
+- Écraser des données manuelles sans checkbox de confirmation
+- Supprimer des relations existantes (chauffeur ↔ véhicule)
+- Modifier le schéma DB sans migration versionnée
+```
+
+---
+
+## 📊 SYNCHRONISATION MIROIR SITE ↔ GOOGLE SHEETS
+
+### Architecture de Sync Bidirectionnelle
+
+```typescript
+// lib/sync/googleSheetsSync.ts
+
+interface SyncConfig {
+  organizationId: string;
+  spreadsheetId: string;
+  syncOptions: {
+    names: boolean;      // Noms & Prénoms chauffeurs
+    dates: boolean;      // Dates CT, révision, permis
+    technical: boolean;  // Kilométrage, immatriculation
+    assignments: boolean; // Assignation chauffeur ↔ véhicule
+  };
+}
+
+interface SyncDirection {
+  SITE_TO_SHEET: 'site_to_sheet';
+  SHEET_TO_SITE: 'sheet_to_site';
+  BIDIRECTIONAL: 'bidirectional';
+}
+```
+
+### Déclencheurs de Synchronisation
+
+| Événement Site | Action Google Sheets |
+|----------------|---------------------|
+| `INSERT` véhicule | Ajouter ligne dans onglet `Liste_Véhicules` |
+| `UPDATE` immatriculation | Mettre à jour cellule correspondante |
+| `UPDATE` date CT | Mettre à jour colonne `Date_CT` |
+| `INSERT` chauffeur | Ajouter ligne dans onglet `Chauffeurs` |
+| `UPDATE` kilométrage | Mettre à jour + horodater |
+| `DELETE` (soft) | Marquer ligne en gris, ne pas supprimer |
+
+### Implémentation Webhook Supabase → Sheets
+
+```typescript
+// app/api/webhooks/supabase-sync/route.ts
+
+import { google } from 'googleapis';
+import { createClient } from '@supabase/supabase-js';
+
+const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
+
+export async function POST(req: Request) {
+  const payload = await req.json();
+  const { type, table, record, old_record } = payload;
+  
+  // Récupérer le spreadsheetId de l'organisation
+  const org = await getOrganizationConfig(record.organization_id);
+  if (!org?.google_sheet_id) return Response.json({ skipped: true });
+
+  const sheets = await getGoogleSheetsClient();
+  
+  switch (table) {
+    case 'vehicles':
+      await syncVehicleToSheet(sheets, org.google_sheet_id, record, type);
+      break;
+    case 'drivers':
+      await syncDriverToSheet(sheets, org.google_sheet_id, record, type);
+      break;
+    case 'assignments':
+      await syncAssignmentToSheet(sheets, org.google_sheet_id, record, type);
+      break;
+  }
+  
+  // Logger la sync pour audit
+  await logSyncEvent(table, type, record.id);
+  
+  return Response.json({ success: true });
+}
+
+async function syncVehicleToSheet(
+  sheets: any,
+  spreadsheetId: string,
+  vehicle: Vehicle,
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE'
+) {
+  const sheetName = 'Liste_Véhicules';
+  
+  if (eventType === 'INSERT') {
+    // Ajouter nouvelle ligne
+    await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: `${sheetName}!A:Z`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[
+          vehicle.immatriculation,
+          vehicle.marque,
+          vehicle.modele,
+          vehicle.date_ct,
+          vehicle.date_revision,
+          vehicle.kilometrage,
+          vehicle.assigned_driver_name || '',
+          new Date().toISOString() // Horodatage sync
+        ]]
+      }
+    });
+  } else if (eventType === 'UPDATE') {
+    // Trouver la ligne par immatriculation et mettre à jour
+    const rowIndex = await findRowByImmatriculation(sheets, spreadsheetId, sheetName, vehicle.immatriculation);
+    if (rowIndex) {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `${sheetName}!A${rowIndex}:H${rowIndex}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[
+            vehicle.immatriculation,
+            vehicle.marque,
+            vehicle.modele,
+            vehicle.date_ct,
+            vehicle.date_revision,
+            vehicle.kilometrage,
+            vehicle.assigned_driver_name || '',
+            new Date().toISOString()
+          ]]
+        }
+      });
+    }
+  }
+}
+```
+
+---
+
+## 🧠 INTELLIGENCE MÉTIER SPÉCIFIQUE
+
+### 1. Détection Automatique Taxi
+
+```typescript
+// lib/parsers/taxiDetector.ts
+
+const CARTE_PRO_PATTERNS = [
+  /^[0-9]{2}[A-Z]{2}[0-9]{5}$/,  // Format standard
+  /^T[0-9]{8}$/,                  // Format T + 8 chiffres
+  /^PRO-[0-9]{6}$/                // Format PRO-XXXXXX
+];
+
+export function detectTaxiStatus(driver: DriverImport): boolean {
+  if (!driver.carte_pro) return false;
+  
+  const normalized = driver.carte_pro.toString().toUpperCase().replace(/\s/g, '');
+  
+  return CARTE_PRO_PATTERNS.some(pattern => pattern.test(normalized));
+}
+
+// À utiliser dans l'import
+export function enrichDriverData(driver: DriverImport): EnrichedDriver {
+  return {
+    ...driver,
+    is_taxi: detectTaxiStatus(driver),
+    detected_at: new Date().toISOString()
+  };
+}
+```
+
+### 2. Assignation Automatique par Nom
+
+```typescript
+// lib/parsers/assignmentMatcher.ts
+
+interface VehicleAssignment {
+  immatriculation: string;
+  driver_name: string; // Ex: "LAURINE" dans la colonne chauffeur
+}
+
+export async function autoAssignDrivers(
+  vehicles: VehicleAssignment[],
+  drivers: Driver[]
+): Promise<Assignment[]> {
+  const assignments: Assignment[] = [];
+  const unmatchedVehicles: string[] = [];
+
+  for (const vehicle of vehicles) {
+    if (!vehicle.driver_name) continue;
+
+    // Normaliser le nom pour matching
+    const searchName = normalizeNameForSearch(vehicle.driver_name);
+    
+    // Chercher correspondance exacte prénom OU nom
+    const matchedDriver = drivers.find(d => 
+      normalizeNameForSearch(d.prenom) === searchName ||
+      normalizeNameForSearch(d.nom) === searchName ||
+      normalizeNameForSearch(`${d.prenom} ${d.nom}`) === searchName
+    );
+
+    if (matchedDriver) {
+      assignments.push({
+        vehicle_immatriculation: vehicle.immatriculation,
+        driver_id: matchedDriver.id,
+        matched_by: 'auto_name_matching',
+        confidence: calculateMatchConfidence(vehicle.driver_name, matchedDriver)
+      });
+    } else {
+      unmatchedVehicles.push(`${vehicle.immatriculation} → "${vehicle.driver_name}" (non trouvé)`);
+    }
+  }
+
+  // Toujours retourner les non-matchés pour review manuel
+  return { assignments, unmatchedVehicles };
+}
+
+function normalizeNameForSearch(name: string): string {
+  return name
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Supprimer accents
+    .replace(/[^A-Z\s]/g, '')
+    .trim();
+}
+
+function calculateMatchConfidence(searchTerm: string, driver: Driver): number {
+  const exactFirstName = normalizeNameForSearch(driver.prenom) === normalizeNameForSearch(searchTerm);
+  const exactLastName = normalizeNameForSearch(driver.nom) === normalizeNameForSearch(searchTerm);
+  
+  if (exactFirstName || exactLastName) return 1.0;
+  return 0.8; // Partial match
+}
+```
+
+### 3. Parsing de Dates Complexes
+
+```typescript
+// lib/parsers/dateParser.ts
+
+/**
+ * Parse les formats de dates complexes français
+ * Exemples supportés :
+ * - "13-11-26" → 2026-11-13
+ * - "Du 01/01/2025 au 31/12/2025" → { start: 2025-01-01, end: 2025-12-31 }
+ * - "13/11/26" → 2026-11-13
+ * - "2025-11-13" → 2025-11-13 (ISO)
+ */
+
+interface ParsedDateRange {
+  start: Date | null;
+  end: Date | null;
+  raw: string;
+}
+
+const DATE_PATTERNS = {
+  // Format JJ-MM-AA ou JJ/MM/AA
+  SHORT_YEAR: /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2})$/,
+  // Format JJ-MM-AAAA ou JJ/MM/AAAA
+  FULL_YEAR: /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/,
+  // Format ISO AAAA-MM-JJ
+  ISO: /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/,
+  // Format "Du X au Y" ou "Date A au Date B"
+  RANGE_FR: /(?:du\s+)?(.+?)\s+au\s+(.+)/i
+};
+
+export function parseFrenchDate(input: string): Date | null {
+  if (!input) return null;
+  const cleaned = input.trim();
+
+  // ISO Format
+  let match = cleaned.match(DATE_PATTERNS.ISO);
+  if (match) {
+    return new Date(parseInt(match[1]), parseInt(match[2]) - 1, parseInt(match[3]));
+  }
+
+  // Full year format
+  match = cleaned.match(DATE_PATTERNS.FULL_YEAR);
+  if (match) {
+    return new Date(parseInt(match[3]), parseInt(match[2]) - 1, parseInt(match[1]));
+  }
+
+  // Short year format (YY → 20YY)
+  match = cleaned.match(DATE_PATTERNS.SHORT_YEAR);
+  if (match) {
+    const year = parseInt(match[3]);
+    const fullYear = year < 50 ? 2000 + year : 1900 + year;
+    return new Date(fullYear, parseInt(match[2]) - 1, parseInt(match[1]));
+  }
+
+  return null;
+}
+
+export function parseDateRange(input: string): ParsedDateRange {
+  const result: ParsedDateRange = { start: null, end: null, raw: input };
+  
+  const rangeMatch = input.match(DATE_PATTERNS.RANGE_FR);
+  if (rangeMatch) {
+    result.start = parseFrenchDate(rangeMatch[1]);
+    result.end = parseFrenchDate(rangeMatch[2]);
+  } else {
+    // Pas de range, c'est une date simple
+    result.start = parseFrenchDate(input);
+    result.end = result.start;
+  }
+  
+  return result;
+}
+
+// Extraction spécifique pour CT/Révision
+export function extractEndDate(input: string): Date | null {
+  const range = parseDateRange(input);
+  return range.end || range.start;
+}
+```
+
+---
+
+## ☑️ CONTRÔLE SÉLECTIF PAR CHECKBOXES
+
+### Interface de Configuration Sync
+
+```typescript
+// components/sync/SyncOptionsPanel.tsx
+
+'use client';
+
+import { useState } from 'react';
+
+interface SyncOptions {
+  names: boolean;
+  dates: boolean;
+  technical: boolean;
+  assignments: boolean;
+}
+
+export function SyncOptionsPanel({ 
+  onSync 
+}: { 
+  onSync: (options: SyncOptions) => Promise<void> 
+}) {
+  const [options, setOptions] = useState<SyncOptions>({
+    names: true,
+    dates: true,
+    technical: true,
+    assignments: false // Désactivé par défaut pour éviter écrasement
+  });
+  const [syncing, setSyncing] = useState(false);
+
+  const toggleOption = (key: keyof SyncOptions) => {
+    setOptions(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      await onSync(options);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <div className="p-4 border rounded-lg bg-slate-50">
+      <h3 className="font-semibold mb-3">Options de synchronisation</h3>
+      
+      <div className="space-y-2">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={options.names}
+            onChange={() => toggleOption('names')}
+            className="w-4 h-4"
+          />
+          <span>Noms & Prénoms chauffeurs</span>
+        </label>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={options.dates}
+            onChange={() => toggleOption('dates')}
+            className="w-4 h-4"
+          />
+          <span>Dates (CT, Révision, Permis)</span>
+        </label>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={options.technical}
+            onChange={() => toggleOption('technical')}
+            className="w-4 h-4"
+          />
+          <span>Données techniques (Km, Immat)</span>
+        </label>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={options.assignments}
+            onChange={() => toggleOption('assignments')}
+            className="w-4 h-4"
+          />
+          <span className="text-amber-700">
+            ⚠️ Assignations (peut écraser données manuelles)
+          </span>
+        </label>
+      </div>
+
+      <button
+        onClick={handleSync}
+        disabled={syncing || !Object.values(options).some(Boolean)}
+        className="mt-4 px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+      >
+        {syncing ? 'Synchronisation...' : 'Lancer la sync'}
+      </button>
+    </div>
+  );
+}
+```
+
+### Logique de Sync Sélective
+
+```typescript
+// lib/sync/selectiveSync.ts
+
+export async function performSelectiveSync(
+  supabase: SupabaseClient,
+  spreadsheetId: string,
+  organizationId: string,
+  options: SyncOptions
+) {
+  const results = {
+    updated: 0,
+    skipped: 0,
+    errors: [] as string[]
+  };
+
+  const sheets = await getGoogleSheetsClient();
+  
+  // Récupérer données actuelles du Sheet
+  const sheetData = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: 'Liste_Véhicules!A:Z'
+  });
+
+  const rows = sheetData.data.values || [];
+  const headers = rows[0];
+
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const immat = row[headers.indexOf('Immatriculation')];
+    
+    if (!immat) continue;
+
+    const updateData: Partial<Vehicle> = {};
+
+    // Sync sélective basée sur les options
+    if (options.technical) {
+      updateData.kilometrage = parseInt(row[headers.indexOf('Kilométrage')] || '0');
+    }
+    
+    if (options.dates) {
+      const dateCT = row[headers.indexOf('Date_CT')];
+      if (dateCT) {
+        updateData.date_ct = extractEndDate(dateCT)?.toISOString();
+      }
+    }
+
+    if (options.assignments) {
+      const driverName = row[headers.indexOf('Chauffeur')];
+      if (driverName) {
+        // Chercher le driver et créer l'assignation
+        const driver = await findDriverByName(supabase, organizationId, driverName);
+        if (driver) {
+          updateData.assigned_driver_id = driver.id;
+        }
+      }
+    }
+
+    // Ne pas update si rien à mettre à jour
+    if (Object.keys(updateData).length === 0) {
+      results.skipped++;
+      continue;
+    }
+
+    try {
+      await supabase
+        .from('vehicles')
+        .update(updateData)
+        .eq('immatriculation', immat)
+        .eq('organization_id', organizationId);
+      
+      results.updated++;
+    } catch (error) {
+      results.errors.push(`Erreur sur ${immat}: ${error.message}`);
+    }
+  }
+
+  return results;
+}
+```
+
+---
+
+## 📦 IMPORT EXCEL AMÉLIORÉ
+
+### Parser Multi-Onglets avec Préservation Nom/Prénom
+
+```typescript
+// lib/parsers/excelParser.ts
+
+import * as XLSX from 'xlsx';
+
+interface ImportResult {
+  drivers: DriverImport[];
+  vehicles: VehicleImport[];
+  revisions: RevisionImport[];
+  warnings: string[];
+  errors: string[];
+}
+
+export async function parseFleetExcel(file: File): Promise<ImportResult> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+  
+  const result: ImportResult = {
+    drivers: [],
+    vehicles: [],
+    revisions: [],
+    warnings: [],
+    errors: []
+  };
+
+  // Onglet Chauffeurs
+  if (workbook.SheetNames.includes('Chauffeurs')) {
+    const sheet = workbook.Sheets['Chauffeurs'];
+    const data = XLSX.utils.sheet_to_json(sheet);
+    
+    result.drivers = data.map((row: any, idx: number) => {
+      // RÈGLE CRITIQUE : Toujours séparer Nom et Prénom
+      const { nom, prenom } = extractNomPrenom(row);
+      
+      if (!nom && !prenom) {
+        result.warnings.push(`Ligne ${idx + 2}: Nom/Prénom vides`);
+      }
+
+      return {
+        nom: nom || '',
+        prenom: prenom || '',
+        // Ne JAMAIS faire : nom_complet: `${prenom} ${nom}` et perdre les champs séparés
+        email: row['Email'] || row['email'] || null,
+        telephone: row['Téléphone'] || row['Tel'] || row['telephone'] || null,
+        carte_pro: row['Carte PRO'] || row['carte_pro'] || null,
+        is_taxi: detectTaxiStatus({ carte_pro: row['Carte PRO'] || row['carte_pro'] }),
+        permis_numero: row['N° Permis'] || row['permis'] || null,
+        permis_validite: parseFrenchDate(row['Validité Permis'] || row['permis_validite'])
+      };
+    });
+  }
+
+  // Onglet Liste_Véhicules
+  if (workbook.SheetNames.includes('Liste_Véhicules')) {
+    const sheet = workbook.Sheets['Liste_Véhicules'];
+    const data = XLSX.utils.sheet_to_json(sheet);
+    
+    result.vehicles = data.map((row: any) => ({
+      immatriculation: normalizeImmatriculation(row['Immatriculation'] || row['immat']),
+      marque: row['Marque'] || null,
+      modele: row['Modèle'] || row['modele'] || null,
+      date_ct: extractEndDate(row['CT'] || row['Date CT'] || row['date_ct']),
+      date_revision: parseFrenchDate(row['Révision'] || row['revision']),
+      kilometrage: parseInt(row['Km'] || row['Kilométrage'] || '0'),
+      // Chauffeur assigné (pour auto-matching)
+      assigned_driver_name: row['Chauffeur'] || row['Conducteur'] || null
+    }));
+  }
+
+  // Onglet CTVPRévision
+  if (workbook.SheetNames.includes('CTVPRévision')) {
+    const sheet = workbook.Sheets['CTVPRévision'];
+    const data = XLSX.utils.sheet_to_json(sheet);
+    
+    result.revisions = data.map((row: any) => ({
+      immatriculation: normalizeImmatriculation(row['Immatriculation']),
+      type: row['Type'] || 'revision',
+      date_prevue: parseFrenchDate(row['Date Prévue']),
+      date_effectuee: parseFrenchDate(row['Date Effectuée']),
+      kilometrage: parseInt(row['Km'] || '0'),
+      notes: row['Notes'] || null
+    }));
+  }
+
+  return result;
+}
+
+// Extraction sécurisée Nom/Prénom
+function extractNomPrenom(row: any): { nom: string; prenom: string } {
+  // Cas 1: Champs séparés
+  if (row['Nom'] && row['Prénom']) {
+    return { nom: row['Nom'].trim(), prenom: row['Prénom'].trim() };
+  }
+  
+  // Cas 2: Champ unique "Nom Prénom" ou "Prénom Nom"
+  const fullName = row['Nom Complet'] || row['Nom'] || row['Chauffeur'] || '';
+  if (fullName.includes(' ')) {
+    const parts = fullName.trim().split(/\s+/);
+    // Convention: Premier mot = Prénom, Reste = Nom
+    return {
+      prenom: parts[0],
+      nom: parts.slice(1).join(' ')
+    };
+  }
+  
+  // Cas 3: Un seul mot (probablement prénom seul)
+  return { nom: '', prenom: fullName.trim() };
+}
+
+function normalizeImmatriculation(immat: string): string {
+  if (!immat) return '';
+  return immat
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+```
+
+---
+
+## ⚡ PERFORMANCE VERCEL - BATCH UPSERT
+
+```typescript
+// lib/db/batchOperations.ts
+
+export async function batchUpsertVehicles(
+  supabase: SupabaseClient,
+  vehicles: VehicleImport[],
+  organizationId: string
+): Promise<BatchResult> {
+  const BATCH_SIZE = 50;
+  const results = { inserted: 0, updated: 0, errors: [] as string[] };
+
+  // Chunker pour éviter timeout Vercel (10s sur hobby, 60s sur Pro)
+  for (let i = 0; i < vehicles.length; i += BATCH_SIZE) {
+    const batch = vehicles.slice(i, i + BATCH_SIZE);
+    
+    const { data, error } = await supabase
+      .from('vehicles')
+      .upsert(
+        batch.map(v => ({
+          ...v,
+          organization_id: organizationId,
+          updated_at: new Date().toISOString()
+        })),
+        { 
+          onConflict: 'immatriculation,organization_id',
+          ignoreDuplicates: false 
+        }
+      )
+      .select();
+
+    if (error) {
+      results.errors.push(`Batch ${i / BATCH_SIZE + 1}: ${error.message}`);
+    } else {
+      results.inserted += data?.length || 0;
+    }
+  }
+
+  return results;
+}
+
+export async function batchUpsertDrivers(
+  supabase: SupabaseClient,
+  drivers: DriverImport[],
+  organizationId: string
+): Promise<BatchResult> {
+  const BATCH_SIZE = 50;
+  const results = { inserted: 0, updated: 0, errors: [] as string[] };
+
+  for (let i = 0; i < drivers.length; i += BATCH_SIZE) {
+    const batch = drivers.slice(i, i + BATCH_SIZE);
+    
+    // IMPORTANT: Conserver Nom ET Prénom séparément
+    const { data, error } = await supabase
+      .from('drivers')
+      .upsert(
+        batch.map(d => ({
+          nom: d.nom,           // ← OBLIGATOIRE
+          prenom: d.prenom,     // ← OBLIGATOIRE
+          email: d.email,
+          telephone: d.telephone,
+          carte_pro: d.carte_pro,
+          is_taxi: d.is_taxi,
+          permis_numero: d.permis_numero,
+          permis_validite: d.permis_validite,
+          organization_id: organizationId,
+          updated_at: new Date().toISOString()
+        })),
+        { 
+          onConflict: 'email,organization_id', // ou autre clé unique
+          ignoreDuplicates: false 
+        }
+      )
+      .select();
+
+    if (error) {
+      results.errors.push(`Batch ${i / BATCH_SIZE + 1}: ${error.message}`);
+    } else {
+      results.inserted += data?.length || 0;
+    }
+  }
+
+  return results;
+}
+```
+
+---
+
+## 🔍 DIAGNOSTIC COMPACT (4 INDICATEURS)
+
+```typescript
+// components/diagnostic/DiagnosticPanel.tsx
+
+'use client';
+
+import { useEffect, useState } from 'react';
+
+interface DiagnosticStatus {
+  sql: 'ok' | 'error' | 'loading';
+  auth: 'ok' | 'error' | 'loading';
+  crud: 'ok' | 'error' | 'loading';
+  logs: 'ok' | 'error' | 'loading';
+}
+
+export function DiagnosticPanel() {
+  const [status, setStatus] = useState<DiagnosticStatus>({
+    sql: 'loading',
+    auth: 'loading',
+    crud: 'loading',
+    logs: 'loading'
+  });
+
+  useEffect(() => {
+    runDiagnostics();
+  }, []);
+
+  const runDiagnostics = async () => {
+    // Test SQL
+    try {
+      const res = await fetch('/api/diagnostic/sql');
+      setStatus(s => ({ ...s, sql: res.ok ? 'ok' : 'error' }));
+    } catch {
+      setStatus(s => ({ ...s, sql: 'error' }));
+    }
+
+    // Test Auth
+    try {
+      const res = await fetch('/api/diagnostic/auth');
+      setStatus(s => ({ ...s, auth: res.ok ? 'ok' : 'error' }));
+    } catch {
+      setStatus(s => ({ ...s, auth: 'error' }));
+    }
+
+    // Test CRUD
+    try {
+      const res = await fetch('/api/diagnostic/crud');
+      setStatus(s => ({ ...s, crud: res.ok ? 'ok' : 'error' }));
+    } catch {
+      setStatus(s => ({ ...s, crud: 'error' }));
+    }
+
+    // Test Logs
+    try {
+      const res = await fetch('/api/diagnostic/logs');
+      setStatus(s => ({ ...s, logs: res.ok ? 'ok' : 'error' }));
+    } catch {
+      setStatus(s => ({ ...s, logs: 'error' }));
+    }
+  };
+
+  const Indicator = ({ label, value }: { label: string; value: 'ok' | 'error' | 'loading' }) => (
+    <div className="flex items-center gap-2">
+      <span className={`w-2 h-2 rounded-full ${
+        value === 'ok' ? 'bg-green-500' : 
+        value === 'error' ? 'bg-red-500' : 
+        'bg-yellow-500 animate-pulse'
+      }`} />
+      <span className="text-xs font-mono">{label}</span>
+    </div>
+  );
+
+  return (
+    <div className="flex gap-4 p-2 bg-slate-900 text-white text-xs rounded">
+      <Indicator label="SQL" value={status.sql} />
+      <Indicator label="Auth" value={status.auth} />
+      <Indicator label="CRUD" value={status.crud} />
+      <Indicator label="Logs" value={status.logs} />
+    </div>
+  );
+}
+```
+
+---
+
+## 📋 CHECKLIST AVANT CHAQUE COMMIT
+
+```markdown
+## Pre-Commit Checklist FleetManager
+
+- [ ] Tests Playwright passent (mode headless)
+- [ ] Nom ET Prénom restent séparés dans toutes les tables
+- [ ] Aucune donnée manuelle écrasée sans confirmation checkbox
+- [ ] Dates parsées correctement (format FR → ISO)
+- [ ] Batch size ≤ 50 pour Vercel
+- [ ] Sync Sheets activée avec bon spreadsheetId
+- [ ] Logs d'audit écrits pour chaque sync
+- [ ] is_taxi auto-détecté si carte_pro présente
+```
+
+---
+
+## 🚨 ERREURS INTERDITES (L'IA DOIT REFUSER)
+
+```
+❌ INTERDIT : Fusionner nom et prénom en un seul champ
+❌ INTERDIT : Sync sans vérifier les options checkboxes
+❌ INTERDIT : Import sans parser les dates multi-format
+❌ INTERDIT : UPDATE sans WHERE organization_id
+❌ INTERDIT : Supprimer des assignations sans confirmation
+❌ INTERDIT : Répondre avant d'avoir validé les tests
+```
+
+---
+
+## 📁 STRUCTURE DE FICHIERS RECOMMANDÉE
+
+```
+lib/
+├── sync/
+│   ├── googleSheetsSync.ts      # Sync bidirectionnelle
+│   └── selectiveSync.ts         # Sync avec options
+├── parsers/
+│   ├── excelParser.ts           # Import Excel multi-onglets
+│   ├── dateParser.ts            # Parsing dates FR
+│   ├── taxiDetector.ts          # Détection is_taxi
+│   └── assignmentMatcher.ts     # Auto-assignation
+├── db/
+│   └── batchOperations.ts       # Upsert optimisé Vercel
+app/
+├── api/
+│   ├── webhooks/
+│   │   └── supabase-sync/route.ts
+│   └── diagnostic/
+│       ├── sql/route.ts
+│       ├── auth/route.ts
+│       ├── crud/route.ts
+│       └── logs/route.ts
+components/
+├── sync/
+│   └── SyncOptionsPanel.tsx
+└── diagnostic/
+    └── DiagnosticPanel.tsx
+```
+
+---
+
+> **Rappel Final** : Cette règle est la source de vérité. En cas de doute, toujours préserver les données existantes et demander confirmation à l'utilisateur.

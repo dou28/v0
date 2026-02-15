@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="glassGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0A68F1;stop-opacity:0.9" />
+      <stop offset="50%" style="stop-color:#6366F1;stop-opacity:0.7" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:0.5" />
+    </linearGradient>
+    <filter id="blur">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2"/>
+    </filter>
+  </defs>
+  
+  <!-- Fond avec effet glassmorphism -->
+  <rect width="100" height="100" rx="20" fill="url(#glassGradient)" opacity="0.8"/>
+  
+  <!-- Effet de flou pour glassmorphism -->
+  <rect width="100" height="100" rx="20" fill="white" opacity="0.1" filter="url(#blur)"/>
+  
+  <!-- Ic�ne de v�hicule stylis�e -->
+  <g transform="translate(20, 30)">
+    <!-- Carrosserie -->
+    <rect x="10" y="20" width="40" height="20" rx="3" fill="white" opacity="0.9"/>
+    <!-- Vitre -->
+    <rect x="15" y="25" width="15" height="10" rx="2" fill="white" opacity="0.3"/>
+    <rect x="32" y="25" width="15" height="10" rx="2" fill="white" opacity="0.3"/>
+    <!-- Roues -->
+    <circle cx="18" cy="42" r="5" fill="white" opacity="0.7"/>
+    <circle cx="42" cy="42" r="5" fill="white" opacity="0.7"/>
+    <!-- D�tails -->
+    <circle cx="18" cy="42" r="3" fill="url(#glassGradient)"/>
+    <circle cx="42" cy="42" r="3" fill="url(#glassGradient)"/>
+  </g>
+  
+  <!-- Reflet glassmorphism -->
+  <path d="M 0,0 Q 50,20 100,0 L 100,30 Q 50,40 0,30 Z" fill="white" opacity="0.2"/>
+</svg>

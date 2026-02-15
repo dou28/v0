@@ -1,0 +1,194 @@
+### ====================================
+### TEST API - GESTION DES UTILISATEURS
+### ====================================
+### 
+### Utilisez ce fichier avec l'extension REST Client de VS Code
+### ou copiez les requêtes dans Postman/Insomnia
+### 
+### Remplacez les valeurs suivantes :
+### - {{projectId}} : Votre ID de projet Supabase
+### - {{publicAnonKey}} : Votre clé publique Supabase
+### ====================================
+
+@projectId = YOUR_PROJECT_ID_HERE
+@publicAnonKey = YOUR_ANON_KEY_HERE
+@baseUrl = https://{{projectId}}.supabase.co/functions/v1/make-server-9031a145
+
+### 1. Health Check - Vérifier que le serveur fonctionne
+GET {{baseUrl}}/health
+Content-Type: application/json
+
+###
+
+### 2. Créer un premier utilisateur
+POST {{baseUrl}}/users/create
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "name": "Jean Dupont",
+  "email": "jean.dupont@test.com",
+  "password": "Test123456",
+  "role": "user"
+}
+
+###
+
+### 3. Créer un deuxième utilisateur (Manager)
+POST {{baseUrl}}/users/create
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "name": "Marie Martin",
+  "email": "marie.martin@test.com",
+  "password": "Test123456",
+  "role": "manager"
+}
+
+###
+
+### 4. Créer un administrateur
+POST {{baseUrl}}/users/create
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "name": "Admin Test",
+  "email": "admin@test.com",
+  "password": "Admin123456",
+  "role": "admin"
+}
+
+###
+
+### 5. Lister tous les utilisateurs
+GET {{baseUrl}}/users/list
+Authorization: Bearer {{publicAnonKey}}
+
+###
+
+### 6. Mettre à jour un utilisateur (remplacez USER_ID)
+@userId = REPLACE_WITH_ACTUAL_USER_ID
+
+PUT {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "name": "Jean Dupont Modifié",
+  "role": "manager"
+}
+
+###
+
+### 7. Modifier le mot de passe d'un utilisateur
+PUT {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "password": "NouveauMotDePasse123"
+}
+
+###
+
+### 8. Désactiver un utilisateur (bannir)
+POST {{baseUrl}}/users/{{userId}}/toggle-status
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "banned": true
+}
+
+###
+
+### 9. Réactiver un utilisateur
+POST {{baseUrl}}/users/{{userId}}/toggle-status
+Content-Type: application/json
+Authorization: Bearer {{publicAnonKey}}
+
+{
+  "banned": false
+}
+
+###
+
+### 10. Supprimer un utilisateur
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{publicAnonKey}}
+
+###
+
+### ====================================
+### EXEMPLES DE RÉPONSES ATTENDUES
+### ====================================
+
+### Health Check Response:
+# {
+#   "status": "ok"
+# }
+
+### Create User Response:
+# {
+#   "success": true,
+#   "user": {
+#     "id": "uuid-unique",
+#     "email": "jean.dupont@test.com",
+#     "name": "Jean Dupont",
+#     "role": "user"
+#   }
+# }
+
+### List Users Response:
+# {
+#   "users": [
+#     {
+#       "id": "uuid-1",
+#       "email": "jean.dupont@test.com",
+#       "name": "Jean Dupont",
+#       "role": "user",
+#       "isOnline": false,
+#       "lastSeen": "2026-01-05T10:30:00Z",
+#       "createdAt": "2026-01-05T09:00:00Z"
+#     }
+#   ]
+# }
+
+### ====================================
+### CODES D'ERREUR POSSIBLES
+### ====================================
+
+### 400 - Bad Request
+# {
+#   "error": "Email, password et name sont requis"
+# }
+
+### 400 - Email Already Exists
+# {
+#   "error": "User already registered"
+# }
+
+### 400 - Password Too Short
+# {
+#   "error": "Password should be at least 6 characters"
+# }
+
+### 500 - Server Error
+# {
+#   "error": "Internal server error message"
+# }
+
+### ====================================
+### NOTES IMPORTANTES
+### ====================================
+# 
+# 1. Remplacez {{projectId}} et {{publicAnonKey}} par vos vraies valeurs
+# 2. Les IDs d'utilisateur sont des UUID générés par Supabase
+# 3. Tous les utilisateurs créés ont leur email auto-confirmé
+# 4. Le role peut être : "user", "manager", ou "admin"
+# 5. Les mots de passe doivent faire au moins 6 caractères
+# 6. Un utilisateur banni ne peut pas se connecter
+# 
+### ====================================

@@ -1,0 +1,118 @@
+name: Build and Release Windows EXE
+
+on:
+  push:
+    tags:
+      - 'v*'  # Déclenche sur les tags de version (ex: v0.1.25)
+  workflow_dispatch:  # Permet de déclencher manuellement depuis GitHub
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write  # Nécessaire pour créer/mettre à jour les releases
+      actions: read
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build Vite application
+        run: npm run build
+        env:
+          VERCEL: '1'  # Utiliser base '/' pour Vercel
+      
+      - name: Extract version from tag or package.json
+        id: tag_version
+        run: |
+          if ("${{ github.ref }}" -like "refs/tags/*") {
+            $tagName = "${{ github.ref }}" -replace "refs/tags/", ""
+          } else {
+            $packageJson = Get-Content package.json | ConvertFrom-Json
+            $tagName = "v$($packageJson.version)"
+            Write-Host "Tag sera cree: $tagName"
+          }
+          Write-Host "Version extraite: $tagName"
+          echo "tag_name=$tagName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+        shell: pwsh
+      
+      - name: Create Git tag if not exists
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          $TAG_NAME = "${{ steps.tag_version.outputs.tag_name }}"
+          $tagExists = git rev-parse "$TAG_NAME" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            git tag "$TAG_NAME"
+            git push origin "$TAG_NAME"
+            Write-Host "Tag cree et pousse: $TAG_NAME"
+          } else {
+            Write-Host "Tag existe deja: $TAG_NAME"
+          }
+        shell: pwsh
+      
+      - name: Build Windows executable
+        run: electron-builder --win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: false
+      
+      - name: Check if EXE exists
+        id: check_exe
+        run: |
+          if ls release/*.exe 1> /dev/null 2>&1; then
+            echo "exe_exists=true" >> $GITHUB_OUTPUT
+            echo "Fichier .exe trouve"
+          else
+            echo "exe_exists=false" >> $GITHUB_OUTPUT
+            echo "Fichier .exe non trouve (sera cree par la suite)"
+          fi
+        shell: bash
+        continue-on-error: true
+
+      - name: Upload artifacts
+        if: steps.check_exe.outputs.exe_exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: release/*.exe
+          retention-days: 30
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_version.outputs.tag_name }}
+          name: Release ${{ steps.tag_version.outputs.tag_name }}
+          files: release/*.exe
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: false
+          fail_on_unmatched_files: false
+          body: |
+            ## 🚀 Release ${{ steps.tag_version.outputs.tag_name }}
+            
+            ### Téléchargements
+            - **Windows (.exe)** : Téléchargez le fichier `.exe` ci-dessus (ignorez le fichier `.blockmap`)
+            
+            ### Installation
+            1. Téléchargez le fichier `.exe`
+            2. Exécutez l'installateur
+            3. Suivez les instructions d'installation
+            
+            ### Notes
+            Cette release a été générée automatiquement via GitHub Actions.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

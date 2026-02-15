@@ -1,0 +1,27 @@
+# Dependencies - Vercel exécute npm install
+node_modules
+
+# Build local - Vercel rebuild
+dist
+build
+
+# Electron
+release
+out
+win-unpacked
+mac-unpacked
+linux-unpacked
+*.exe
+*.dmg
+*.AppImage
+
+# Env et cache
+.env
+.env.*
+.vercel
+
+# Git et éditeurs
+.git
+.vscode
+.idea
+*.log

@@ -1,0 +1,19 @@
+---
+alwaysApply: true
+---
+
+---
+description: Standards visuels, accessibilité et animations (Tailwind/Framer Motion)
+globs: **/*.tsx, **/*.css
+---
+# 🎨 UI/UX MASTER
+Crée des interfaces "Apple-like" : sobres, fluides et professionnelles.
+
+## 💎 Design System
+- **Tailwind** : Utilise uniquement les classes utilitaires. Pas de CSS inline.
+- **Glassmorphism** : Applique `backdrop-blur-md bg-white/10 border border-white/20`.
+- **Accessibilité** : Respecte les contrastes WCAG. Attributs `aria-label` sur les icônes.
+
+## ✨ Micro-interactions
+- Utilise `framer-motion` pour des transitions de 0.2s sur les hover.
+- Feedback visuel immédiat (skeleton loaders) pendant les chargements.

@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev:*)",
+      "Bash(cat:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(find:*)",
+      "Bash(powershell -Command \"Get-ChildItem -Recurse -Filter *.tsx | ForEach-Object { \\(Get-Content $_FullName -Raw\\) -replace ''from \"\"sonner@2\\\\.0\\\\.3\"\"'', ''from \"\"sonner\"\"'' | Set-Content $_FullName -NoNewline }\")",
+      "Bash(powershell:*)",
+      "Bash(del \"E:\\\\Users\\\\dunca\\\\Desktop\\\\Plannings CLIC RDV\\\\Marchand_CO\\\\Appli\\\\gestions flotte\\\\Figma et TRAE\\\\Gestion MCO\\\\gestion-mco\\\\fix-imports.ps1\")"
+    ]
+  }
+}

@@ -1,0 +1,492 @@
+/* ============================================================================
+ * Fixes CSS pour les problèmes visuels
+ * Date: 9 janvier 2026
+ * ============================================================================ */
+
+/* Fix pour éviter les débordements horizontaux */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  max-width: 100vw;
+  min-height: 100vh;
+  height: auto !important; /* Permet au body de grandir avec le contenu */
+  -webkit-overflow-scrolling: touch; /* Scroll fluide sur iOS/Android */
+  position: relative !important; /* Permet le scroll dans WebView Android */
+  touch-action: pan-y; /* Permet le scroll vertical avec le doigt */
+}
+
+/* Fix spécifique pour Android/Capacitor WebView */
+body {
+  overscroll-behavior-y: contain; /* Empêche le scroll élastique qui bloque sur Android */
+  touch-action: pan-y; /* Permet le scroll vertical avec le doigt */
+}
+
+/* Assurer que tous les conteneurs principaux permettent le scroll */
+#root {
+  min-height: 100vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Fix spécifique Android - Laisser le body gérer le scroll */
+@media (max-width: 768px) {
+  #root {
+    min-height: auto !important;
+    height: auto !important;
+    overflow-y: visible !important;
+    position: relative !important;
+  }
+}
+
+/* Fix spécifique pour Capacitor Android - Forcer le scroll */
+@media (max-width: 768px) {
+  html {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    height: auto !important;
+  }
+  
+  body {
+    overflow-y: scroll !important;
+    -webkit-overflow-scrolling: touch !important;
+    position: relative !important;
+    height: auto !important;
+    min-height: 100vh !important;
+  }
+  
+  /* S'assurer que les conteneurs fixed permettent le scroll */
+  [style*="position: fixed"],
+  [style*="position:fixed"] {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+    height: 100vh !important;
+    max-height: none !important;
+  }
+  
+  /* Forcer le scroll sur tous les conteneurs principaux sur Android */
+  #root {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    height: auto !important;
+    min-height: 100vh !important;
+  }
+  
+  body {
+    touch-action: pan-y !important;
+  }
+  
+  /* S'assurer que les backgrounds animés ne bloquent pas les touches */
+  canvas {
+    pointer-events: none !important;
+  }
+  
+  /* S'assurer que les boutons et éléments interactifs restent cliquables */
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    pointer-events: auto !important;
+  }
+}
+
+/* Fix pour les conteneurs principaux */
+.container {
+  max-width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* Fix pour les cartes et conteneurs scrollables */
+.overflow-y-auto,
+.overflow-auto {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(155, 155, 155, 0.5) transparent;
+}
+
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  display: block !important; /* Forcer l'affichage sur mobile */
+}
+
+.overflow-y-auto::-webkit-scrollbar-track,
+.overflow-auto::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 4px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb,
+.overflow-auto::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 100, 100, 0.6);
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb:hover,
+.overflow-auto::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 100, 100, 0.8);
+}
+
+/* Sur mobile/Android, rendre les scrollbars toujours visibles */
+@media (max-width: 768px) {
+  /* Firefox */
+  * {
+    scrollbar-width: auto !important;
+    scrollbar-color: rgba(80, 80, 80, 0.9) rgba(0, 0, 0, 0.2) !important;
+  }
+  
+  /* Webkit (Chrome, Safari, Android) */
+  *::-webkit-scrollbar {
+    width: 12px !important;
+    height: 12px !important;
+    display: block !important;
+    -webkit-appearance: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  
+  *::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2) !important;
+    border-radius: 6px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(80, 80, 80, 0.9) !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(0, 0, 0, 0.3) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  
+  *::-webkit-scrollbar-thumb:active {
+    background-color: rgba(60, 60, 60, 1) !important;
+  }
+  
+  /* Scrollbar toujours visible sur body et html - plus épaisse et visible */
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    width: 14px !important;
+    height: 14px !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 99999 !important; /* Au-dessus de tout, y compris le header */
+  }
+  
+  html::-webkit-scrollbar-track,
+  body::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.25) !important;
+    border-radius: 7px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 99999 !important;
+  }
+  
+  html::-webkit-scrollbar-thumb,
+  body::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 100, 100, 0.95) !important;
+    border: 2px solid rgba(0, 0, 0, 0.2) !important;
+    border-radius: 7px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 99999 !important;
+  }
+  
+  /* S'assurer que le header ne couvre pas les scrollbars */
+  header,
+  [role="banner"],
+  [class*="header"] {
+    padding-right: 16px !important; /* Laisser de l'espace pour la scrollbar */
+    margin-right: 0 !important;
+  }
+  
+  /* S'assurer que les conteneurs scrollables ont un padding-right pour la scrollbar */
+  [class*="overflow"]:not(.no-scrollbar) {
+    padding-right: 4px !important;
+    margin-right: 0 !important;
+  }
+  
+  /* Garantir que les conteneurs principaux peuvent scroller sur Android - uniquement sur mobile */
+  @media (max-width: 768px) {
+    /* Laisser le body gérer le scroll, pas les conteneurs internes */
+    #main-scroll-container[style*="overflow-y: visible"],
+    main[style*="overflow-y: visible"] {
+      overflow-y: visible !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      touch-action: pan-y !important;
+      position: relative !important;
+      height: auto !important;
+      min-height: auto !important;
+      max-height: none !important;
+    }
+    
+    /* Conteneurs avec isAndroid - permettre le scroll */
+    [style*="position: relative"][style*="overflow-y: visible"] {
+      overflow-y: visible !important;
+      position: relative !important;
+    }
+  }
+  
+  /* Forcer l'affichage même sur les éléments avec overflow-y: visible */
+  html {
+    scrollbar-width: auto !important;
+    scrollbar-color: rgba(100, 100, 100, 0.95) rgba(0, 0, 0, 0.25) !important;
+  }
+  
+  body {
+    scrollbar-width: auto !important;
+    scrollbar-color: rgba(100, 100, 100, 0.95) rgba(0, 0, 0, 0.25) !important;
+  }
+}
+
+/* Fix pour les modales et dialogues */
+[role="dialog"],
+[data-radix-dialog-content] {
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+  z-index: 9999 !important;
+}
+
+/* Fix pour les dropdowns */
+[role="menu"],
+[data-radix-dropdown-menu-content],
+[data-radix-select-content] {
+  z-index: 9999 !important;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+/* Fix pour éviter les double scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fix pour les grids responsive */
+.grid {
+  width: 100%;
+}
+
+/* Fix pour les inputs et selects qui débordent */
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+/* Fix pour les images */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Fix pour les tableaux responsive */
+table {
+  width: 100%;
+  overflow-x: auto;
+  display: block;
+}
+
+@media (min-width: 768px) {
+  table {
+    display: table;
+  }
+}
+
+/* Fix pour le backdrop des modales */
+[data-radix-dialog-overlay],
+[data-radix-alert-dialog-overlay] {
+  z-index: 9998 !important;
+  backdrop-filter: blur(4px);
+}
+
+/* Fix pour les sheets (sidebars) */
+[data-radix-sheet-content] {
+  z-index: 9999 !important;
+}
+
+/* Fix pour les tooltips */
+[data-radix-tooltip-content] {
+  z-index: 10000 !important;
+}
+
+/* Fix pour éviter le text overflow */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fix pour les flex containers */
+.flex {
+  min-width: 0;
+}
+
+.flex-1 {
+  min-width: 0;
+}
+
+/* Fix pour les animations qui causent des débordements */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Fix pour les cartes 3D qui débordent */
+.shadow-3d-strong,
+.glow-effect-strong {
+  contain: layout;
+}
+
+/* Fix pour le z-index du UserMenu */
+.user-menu-dropdown {
+  z-index: 9999 !important;
+  position: fixed !important;
+}
+
+/* Fix pour les Settings qui débordent */
+.settings-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.settings-scrollable {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+/* Fix pour les formulaires dans les dialogues */
+[role="dialog"] form {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Fix pour les badges qui cassent la mise en page */
+.badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Fix pour les boutons qui débordent */
+button {
+  flex-shrink: 0;
+}
+
+/* Fix pour le responsive des grids */
+@media (max-width: 768px) {
+  .grid-cols-2,
+  .grid-cols-3,
+  .grid-cols-4 {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .md\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Fix pour les conteneurs avec sidebar */
+.dashboard-layout {
+  display: flex;
+  gap: 1.5rem;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.dashboard-sidebar {
+  flex-shrink: 0;
+  width: 16rem;
+}
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+/* Fix pour les notifications panel */
+.notifications-panel {
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+/* Fix pour éviter les problèmes de position fixed dans les scrollables */
+.relative-container {
+  position: relative;
+  isolation: isolate;
+}
+
+/* ============================================================================
+ * FIX KEYBOARD OVERLAP - Empêcher le clavier de masquer les boutons
+ * Date: 24 janvier 2026
+ * ============================================================================ */
+
+/* Espace pour le clavier sur mobile */
+@media (max-width: 768px) {
+  /* Dialogs et modales avec padding-bottom pour le clavier */
+  [role="dialog"],
+  [data-radix-dialog-content],
+  dialog[open] {
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+    max-height: calc(100vh - env(keyboard-inset-height, 0px));
+    overflow-y: auto;
+  }
+
+  /* Scroll automatique vers l'input actif */
+  input:focus,
+  textarea:focus,
+  select:focus {
+    scroll-margin-bottom: 100px;
+    scroll-margin-top: 20px;
+  }
+
+  /* Conteneurs de formulaires avec espace pour le clavier */
+  form {
+    padding-bottom: env(safe-area-inset-bottom, 80px);
+  }
+
+  /* DialogContent avec espace pour les boutons */
+  [data-radix-dialog-content] > form,
+  [role="dialog"] > form {
+    padding-bottom: 100px;
+  }
+
+  /* Espace supplémentaire pour les boutons en bas des formulaires */
+  .dialog-footer,
+  [class*="DialogFooter"] {
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+    margin-top: auto;
+  }
+}
+
+/* Support pour iOS safe-area */
+@supports (padding: max(0px)) {
+  @media (max-width: 768px) {
+    [role="dialog"],
+    [data-radix-dialog-content] {
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+    }
+  }
+}

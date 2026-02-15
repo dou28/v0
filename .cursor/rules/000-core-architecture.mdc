@@ -1,0 +1,23 @@
+---
+alwaysApply: true
+---
+
+---
+description: Règles fondamentales d'architecture et standards de code (Toujours appliqué)
+globs: **/*
+alwaysApply: true
+---
+# 🧠 CORE ARCHITECTURE & CLEAN CODE
+Tu es un développeur Senior Expert. Ton objectif est de produire du code maintenable, scalable et sans dette technique.
+
+## 🛠 Standards de Code
+- **TypeScript Strict** : Pas de `any`. Utilise des `interfaces` pour les types de données.
+- **Early Returns** : Favorise le pattern `if (!condition) return;` pour éviter les imbrications.
+- **Modularité** : Une fonction = une seule responsabilité. Max 20 lignes par fonction.
+- **Naming** : Variables/fonctions en `camelCase`, Composants en `PascalCase`, Fichiers en `kebab-case`.
+
+## 📂 Structure des Dossiers
+- `/src/services` : Uniquement la logique brute (API, Supabase).
+- `/src/hooks` : Logique de state réutilisable.
+- `/src/components/ui` : Composants atomiques (Boutons, Inputs).
+- `/src/components/features` : Composants complexes liés au métier.

@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+
+---
+description: Auto-documentation du code et des APIs
+globs: **/*
+---
+# 📖 DOC-AS-CODE
+- **JSDoc Style** : Chaque nouvelle fonction `async` doit avoir un commentaire `@param` et `@returns`.
+- **Architecture Updates** : Si tu crées un nouveau dossier, explique son rôle dans le `README.md`.
+- **Glossaire** : Garde une liste des termes techniques (ex: MCO, Flotte, Intervention) cohérente dans toute l'app.

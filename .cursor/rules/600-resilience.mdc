@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+---
+description: Gestion des erreurs fatales et résilience de l'interface
+globs: src/pages/**/*.tsx, src/App.tsx
+---
+# 🛡️ RESILIENCE & ERROR HANDLING
+- **Graceful Degradation** : Si un service (ex: Google Drive) tombe, le reste de l'application doit rester fonctionnel.
+- **Error Boundaries** : Enrobe chaque grande section (Dashboard, Planning) dans un composant `ErrorBoundary`.
+- **Toast Notifications** : Utilise `sonner` ou `react-hot-toast` pour chaque succès ou erreur, avec une icône explicite.
+- **Form Validation** : Utilise `react-hook-form` + `Zod` pour empêcher l'envoi de données corrompues à Supabase.

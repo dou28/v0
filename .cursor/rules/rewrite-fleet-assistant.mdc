@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Remplace la logique actuelle de src/components/chat/AssistantFlotte.tsx par l'architecture Agent IA Autonome. Utilise le Vercel AI SDK pour permettre le 'Tool Calling' vers Google Drive, Google Sheets et Supabase, en suivant la règle 1400-agent-autonomous-mind.mdc

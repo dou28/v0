@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+---
+description: Règle de typage strict pour éliminer les erreurs de build
+globs: **/*.ts, **/*.tsx
+---
+# 🏗️ TYPESCRIPT STRICT MODE
+- **No Implicit Any** : Interdiction d'utiliser `any`. Si un type est complexe, crée une `type` ou une `interface`.
+- **Supabase Schema** : Utilise toujours les types générés de `database.types.ts`.
+- **Null Safety** : Utilise l'optional chaining (`?.`) et le nullish coalescing (`??`) systématiquement.
+- **Exhaustive Checks** : Dans les `switch`, utilise le type `never` pour garantir que tous les cas sont gérés.

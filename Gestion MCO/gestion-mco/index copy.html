@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2481cc">
+  <title>Flotte — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --tg-theme-bg: var(--tg-theme-bg-color, #fff);
+      --tg-theme-text: var(--tg-theme-text-color, #000);
+      --tg-theme-button: var(--tg-theme-button-color, #2481cc);
+      --tg-theme-button-text: var(--tg-theme-button-text-color, #fff);
+      --tab-height: 56px;
+      --safe-bottom: env(safe-area-inset-bottom, 0);
+    }
+    html, body {
+      position: fixed;
+      overflow: hidden;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--tg-theme-bg);
+      color: var(--tg-theme-text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    #main-content {
+      height: calc(100vh - 70px);
+      overflow: hidden;
+      padding: 15px;
+      box-sizing: border-box;
+    }
+    .panel {
+      display: none;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 0 24px;
+      box-sizing: border-box;
+    }
+    .panel.active { display: block; }
+    .panel::-webkit-scrollbar { display: none; }
+    .panel.active::-webkit-scrollbar { display: none; }
+    .panel.active { display: block; }
+    .nav, .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      background: var(--tg-theme-bg);
+      border-top: 1px solid rgba(0,0,0,.08);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 100;
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      font-size: 11px;
+      color: var(--tg-theme-hint-color, #999);
+      background: none;
+      border: none;
+      cursor: pointer;
+      min-height: 48px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-btn span { font-size: 20px; margin-bottom: 2px; }
+    .nav-btn.active { color: var(--tg-theme-button); font-weight: 600; }
+    h1 { font-size: 1.25rem; margin-bottom: 12px; }
+    h2 { font-size: 1rem; margin: 16px 0 8px; color: var(--tg-theme-button); }
+    .card {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      background: var(--tg-theme-secondary-bg-color, #f5f5f5);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    /* Carte véhicule : 95% largeur, coins arrondis, ombre légère */
+    .vehicle-card {
+      width: 100%;
+      max-width: 100%;
+      margin-bottom: 16px;
+      box-sizing: border-box;
+      padding: 16px;
+      background: var(--tg-theme-secondary-bg-color, #f8f9fa);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      border: 1px solid rgba(0,0,0,.06);
+    }
+    .vehicle-card-immat {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--tg-theme-text-color, #111);
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+    .vehicle-card-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--tg-theme-hint-color, #555);
+      margin-bottom: 10px;
+    }
+    .vehicle-card-body span { font-weight: 500; color: var(--tg-theme-text-color, #333); }
+    .vehicle-card-ct {
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .vehicle-card-ct.ct-urgent { color: #c62828; font-weight: 600; }
+    .vehicle-card-ct:not(.ct-urgent) { color: var(--tg-theme-hint-color, #666); }
+    .vehicle-card-btn {
+      width: 100%;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--tg-theme-button);
+      color: var(--tg-theme-button-text);
+      cursor: pointer;
+      min-height: 44px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vehicle-card-btn:active { opacity: .9; }
+    label { display: block; font-size: 14px; margin-bottom: 6px; color: var(--tg-theme-hint-color, #666); }
+    input, select {
+      width: 100%;
+      font-size: 16px;
+      padding: 14px 12px;
+      border: 1px solid rgba(0,0,0,.12);
+      border-radius: 10px;
+      background: var(--tg-theme-bg);
+      color: var(--tg-theme-text);
+      margin-bottom: 12px;
+      min-height: 48px;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input:focus { outline: none; border-color: var(--tg-theme-button); }
+    .btn {
+      width: 100%;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--tg-theme-button);
+      color: var(--tg-theme-button-text);
+      cursor: pointer;
+      min-height: 48px;
+      margin-top: 8px;
+    }
+    .btn:active { opacity: .9; }
+    .hint { font-size: 12px; color: var(--tg-theme-hint-color); margin-top: 4px; }
+    .msg { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; }
+    .msg.ok { background: rgba(40, 167, 69, .15); color: #1e7e34; }
+    .msg.err { background: rgba(220, 53, 69, .15); color: #bd2130; }
+  </style>
+</head>
+<body>
+  <main id="main-content">
+    <section id="panel-accueil" class="panel active">
+      <h1>🏠 Accueil</h1>
+      <div class="card">
+        <p>Bienvenue dans l’app Flotte. Utilisez les onglets ci‑dessous pour saisir le kilométrage ou modifier une date de CT.</p>
+      </div>
+      <div class="card">
+        <p><strong>🚚 Flotte</strong> — Saisie kilométrage et date de contrôle technique.</p>
+      </div>
+      <div class="card">
+        <p><strong>👷 Chauffeurs</strong> — À venir.</p>
+      </div>
+      <div class="card">
+        <p><strong>⚙️ Paramètres</strong> — À venir.</p>
+      </div>
+    </section>
+
+    <section id="panel-flotte" class="panel">
+      <h1>🚚 Flotte</h1>
+
+      <div id="vehicle-cards-list"></div>
+      <p id="vehicle-cards-loading" class="hint" style="padding: 12px; display: none;">Chargement…</p>
+      <div id="vehicle-cards-empty" style="display: none; padding: 16px; text-align: center;">
+        <p class="hint" style="margin-bottom: 12px;">Aucun véhicule.</p>
+        <a id="btn-add-first-vehicle" href="#" class="btn" style="display: inline-block; width: auto; padding: 14px 24px;">Ajouter mon premier véhicule</a>
+      </div>
+      <div id="historique-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; padding: 16px; overflow: auto;">
+        <div class="card" style="max-width: 100%; margin: 20px auto;">
+          <h2>Carnet de santé</h2>
+          <p id="historique-immat" class="hint" style="margin-bottom: 8px;"></p>
+          <div id="historique-list"></div>
+          <button type="button" class="btn" id="historique-close">Fermer</button>
+        </div>
+      </div>
+
+      <div id="flotte-form-drawer" style="display: none;">
+        <div class="card">
+          <h2>🛣️ Saisir le kilométrage</h2>
+          <label for="km-immat">Immatriculation</label>
+          <input type="text" id="km-immat" placeholder="AB-123-CD" autocomplete="off" inputmode="text">
+          <label for="km-value">Kilométrage</label>
+          <input type="number" id="km-value" placeholder="125000" min="0" inputmode="numeric" pattern="[0-9]*">
+          <p class="hint">Clavier numérique uniquement.</p>
+          <button type="button" class="btn" id="btn-km">Enregistrer le kilométrage</button>
+          <div id="msg-km"></div>
+        </div>
+
+        <div class="card">
+          <h2>📋 Changer la date de CT</h2>
+          <label for="ct-immat">Immatriculation</label>
+          <input type="text" id="ct-immat" placeholder="AB-123-CD" autocomplete="off" inputmode="text">
+          <label for="ct-date">Nouvelle date de CT</label>
+          <input type="date" id="ct-date">
+          <p class="hint">Sélecteur de date natif.</p>
+          <button type="button" class="btn" id="btn-ct">Enregistrer la date CT</button>
+          <div id="msg-ct"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-chauffeurs" class="panel">
+      <h1>👷 Chauffeurs</h1>
+      <div class="card">
+        <p>Espace chauffeurs — à venir.</p>
+      </div>
+    </section>
+
+    <section id="panel-maintenance" class="panel">
+      <h1>🔧 Maintenance</h1>
+      <div class="card">
+        <p><strong>Pense-bête entretien</strong> — Saisie rapide d'une intervention ou tâche à faire.</p>
+      </div>
+      <div class="card">
+        <h2>📞 Répertoire des garages favoris</h2>
+        <div id="garages-directory-list" class="hint">Chargement...</div>
+      </div>
+      <div class="card">
+        <h2>➕ Nouvelle entrée</h2>
+        <label for="maint-vehicle">Véhicule</label>
+        <select id="maint-vehicle">
+          <option value="">Choisir un véhicule</option>
+        </select>
+        <label for="maint-garage">Garage</label>
+        <select id="maint-garage">
+          <option value="">Choisir un garage (optionnel)</option>
+        </select>
+        <label for="maint-date">Date</label>
+        <input type="date" id="maint-date">
+        <label for="maint-task">Tâche à faire / Description</label>
+        <input type="text" id="maint-task" placeholder="Ex: Vidange, CT, Pneus..." maxlength="500">
+        <label for="maint-invoice-url">Lien photo facture / devis (optionnel)</label>
+        <input type="url" id="maint-invoice-url" placeholder="https://..." inputmode="url">
+        <label for="maint-next">Échéance (optionnel)</label>
+        <input type="date" id="maint-next">
+        <button type="button" class="btn" id="btn-maintenance">Enregistrer l'entretien</button>
+        <div id="msg-maintenance"></div>
+      </div>
+      <div class="card">
+        <h2>⛽ Plein carburant</h2>
+        <label for="fuel-vehicle">Véhicule</label>
+        <select id="fuel-vehicle">
+          <option value="">Choisir un véhicule</option>
+        </select>
+        <label for="fuel-date">Date</label>
+        <input type="date" id="fuel-date">
+        <label for="fuel-liters">Litres</label>
+        <input type="number" id="fuel-liters" placeholder="45" min="0" step="0.1" inputmode="decimal">
+        <label for="fuel-price">Prix total (€, optionnel)</label>
+        <input type="number" id="fuel-price" placeholder="85.50" min="0" step="0.01" inputmode="decimal">
+        <button type="button" class="btn" id="btn-fuel">Enregistrer le plein</button>
+        <div id="msg-fuel"></div>
+      </div>
+    </section>
+
+    <section id="panel-parametres" class="panel">
+      <h1>⚙️ Paramètres</h1>
+      <div class="card">
+        <p>Paramètres — à venir.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav nav-bar" role="navigation">
+    <button type="button" class="nav-btn active" data-tab="accueil" aria-label="Accueil"><span>🏠</span> Accueil</button>
+    <button type="button" class="nav-btn" data-tab="flotte" aria-label="Flotte"><span>🚚</span> Flotte</button>
+    <button type="button" class="nav-btn" data-tab="chauffeurs" aria-label="Chauffeurs"><span>👷</span> Chauffeurs</button>
+    <button type="button" class="nav-btn" data-tab="maintenance" aria-label="Maintenance"><span>🔧</span> Maintenance</button>
+    <button type="button" class="nav-btn" data-tab="parametres" aria-label="Paramètres"><span>⚙️</span> Paramètres</button>
+  </nav>
+
+  <script>
+    (function() {
+      var API_BASE = 'https://pqfatdcrzmvqlolnmxkb.supabase.co/functions/v1/telegram-webhook';
+      var tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.enableClosingConfirmation();
+      }
+
+      function showPanel(id) {
+        document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+        document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+        var panel = document.getElementById('panel-' + id);
+        var btn = document.querySelector('.nav-btn[data-tab="' + id + '"]');
+        if (panel) panel.classList.add('active');
+        if (btn) btn.classList.add('active');
+        if (id === 'flotte') loadVehicleCards();
+        if (id === 'maintenance') loadMaintenanceData();
+      }
+      document.querySelectorAll('.nav-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { showPanel(btn.getAttribute('data-tab')); });
+      });
+
+      function showMsg(elId, text, ok) {
+        var el = document.getElementById(elId);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'msg ' + (ok ? 'ok' : 'err');
+      }
+
+      function sendData(obj) {
+        if (tg && tg.sendData) {
+          tg.sendData(JSON.stringify(obj));
+        } else {
+          showMsg('msg-km', 'Ouvrez l’app depuis Telegram.', false);
+        }
+      }
+
+      /** CT en rouge si date passée ou dans moins de 15 jours */
+      function isCtUrgent(dateStr) {
+        if (!dateStr || typeof dateStr !== 'string') return false;
+        var d = new Date(dateStr.trim());
+        if (isNaN(d.getTime())) return false;
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        d.setHours(0, 0, 0, 0);
+        var diff = Math.ceil((d - today) / (1000 * 60 * 60 * 24));
+        return diff < 15;
+      }
+
+      function formatDateFr(iso) {
+        if (!iso) return '—';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+      }
+
+      function formatKm(val) {
+        if (val == null || val === '') return '—';
+        var n = parseInt(val, 10);
+        return isNaN(n) ? '—' : n.toLocaleString('fr-FR');
+      }
+
+      function openDetailsForm(immat) {
+        var drawer = document.getElementById('flotte-form-drawer');
+        var kmImmat = document.getElementById('km-immat');
+        var ctImmat = document.getElementById('ct-immat');
+        if (drawer) drawer.style.display = 'block';
+        if (kmImmat) kmImmat.value = immat || '';
+        if (ctImmat) ctImmat.value = immat || '';
+      }
+
+      function loadVehicleCards() {
+        var list = document.getElementById('vehicle-cards-list');
+        var loading = document.getElementById('vehicle-cards-loading');
+        var empty = document.getElementById('vehicle-cards-empty');
+        if (!list) return;
+        if (loading) loading.style.display = 'block';
+        if (empty) empty.style.display = 'none';
+        list.innerHTML = '';
+        var tgParams = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) ? '&telegram_id=' + encodeURIComponent(String(window.Telegram.WebApp.initDataUnsafe.user.id)) : '';
+        fetch(API_BASE + '?list=vehicles' + tgParams).then(function(r) { return r.json(); }).then(function(vehicles) {
+          if (loading) loading.style.display = 'none';
+          if (!vehicles || vehicles.length === 0) {
+            if (empty) empty.style.display = 'block';
+            return;
+          }
+          vehicles.forEach(function(v) {
+            var immat = (v.immatriculation || '').trim().toUpperCase() || '—';
+            var ctDate = v.controle_technique || null;
+            var urgent = isCtUrgent(ctDate);
+            var card = document.createElement('div');
+            card.className = 'vehicle-card';
+            card.innerHTML =
+              '<div class="vehicle-card-immat">' + escapeHtml(immat) + '</div>' +
+              '<div class="vehicle-card-body">' +
+              '<div>Chauffeur / Dernier KM</div>' +
+              '<div><span>' + formatKm(v.km_actuel) + ' km</span></div>' +
+              '</div>' +
+              '<div class="vehicle-card-ct' + (urgent ? ' ct-urgent' : '') + '">' +
+              'CT : ' + (urgent ? '⚠️ ' : '') + formatDateFr(ctDate) +
+              '</div>' +
+              '<button type="button" class="vehicle-card-btn" data-immat="' + escapeHtml(immat) + '">Détails / Modifier</button>' +
+              '<button type="button" class="vehicle-card-btn" style="margin-top: 8px; background: var(--tg-theme-secondary-bg-color, #e0e0e0); color: var(--tg-theme-text);" data-vehicle-id="' + escapeHtml(v.id) + '" data-immat="' + escapeHtml(immat) + '">Historique</button>';
+            list.appendChild(card);
+            var btns = card.querySelectorAll('.vehicle-card-btn');
+            if (btns[0]) btns[0].addEventListener('click', function() { openDetailsForm(btns[0].getAttribute('data-immat')); });
+            if (btns[1]) btns[1].addEventListener('click', function() { openHistorique(btns[1].getAttribute('data-vehicle-id'), btns[1].getAttribute('data-immat')); });
+          });
+        }).catch(function() {
+          if (loading) loading.style.display = 'none';
+          if (empty) { empty.textContent = 'Impossible de charger la liste.'; empty.style.display = 'block'; }
+        });
+      }
+
+      function escapeHtml(s) {
+        if (!s) return '';
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      function loadMaintenanceData() {
+        var vSel = document.getElementById('maint-vehicle');
+        var gSel = document.getElementById('maint-garage');
+        if (!vSel || !gSel) return;
+        var tgParams = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) ? '&telegram_id=' + encodeURIComponent(String(window.Telegram.WebApp.initDataUnsafe.user.id)) : '';
+        vSel.innerHTML = '<option value="">Chargement...</option>';
+        gSel.innerHTML = '<option value="">Chargement...</option>';
+        fetch(API_BASE + '?list=vehicles' + tgParams).then(function(r) { return r.json(); }).then(function(vehicles) {
+          vSel.innerHTML = '<option value="">Choisir un véhicule</option>';
+          (vehicles || []).forEach(function(v) {
+            var o = document.createElement('option');
+            o.value = v.id;
+            o.textContent = (v.immatriculation || v.id).trim();
+            vSel.appendChild(o);
+          });
+          var fv = document.getElementById('fuel-vehicle');
+          if (fv) {
+            fv.innerHTML = '<option value="">Choisir un véhicule</option>';
+            (vehicles || []).forEach(function(v) {
+              var o = document.createElement('option');
+              o.value = v.id;
+              o.textContent = (v.immatriculation || v.id).trim();
+              fv.appendChild(o);
+            });
+          }
+        });
+        fetch(API_BASE + '?list=garages' + tgParams).then(function(r) { return r.json(); }).then(function(garages) {
+          gSel.innerHTML = '<option value="">Choisir un garage (optionnel)</option>';
+          (garages || []).forEach(function(g) {
+            var o = document.createElement('option');
+            o.value = g.id;
+            o.textContent = (g.name || g.id || '').trim();
+            gSel.appendChild(o);
+          });
+          var dirList = document.getElementById('garages-directory-list');
+          if (dirList) {
+            if (!garages || garages.length === 0) { dirList.innerHTML = 'Aucun garage enregistré.'; dirList.className = 'hint'; }
+            else {
+              dirList.innerHTML = '';
+              dirList.className = '';
+              garages.forEach(function(g) {
+                var name = (g.name || g.id || '').trim();
+                var phone = (g.phone || '').trim();
+                var line = document.createElement('p');
+                line.style.marginBottom = '8px';
+                line.style.fontSize = '14px';
+                if (phone) line.innerHTML = name + ' — <a href="tel:' + phone.replace(/[^0-9+]/g, '') + '">Appeler</a>';
+                else line.textContent = name;
+                dirList.appendChild(line);
+              });
+            }
+          }
+        });
+        var d = new Date();
+        var todayStr = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+        if (document.getElementById('maint-date')) document.getElementById('maint-date').value = todayStr;
+        if (document.getElementById('fuel-date')) document.getElementById('fuel-date').value = todayStr;
+        var btn = document.getElementById('btn-maintenance');
+        if (btn && !btn._maintBound) {
+          btn._maintBound = true;
+          btn.addEventListener('click', function() {
+            var vSel = document.getElementById('maint-vehicle');
+            var gSel = document.getElementById('maint-garage');
+            var taskEl = document.getElementById('maint-task');
+            var task = (taskEl && taskEl.value || '').trim();
+            var vehicleId = vSel ? vSel.value : '';
+            var garageId = gSel ? gSel.value : '';
+            var garageName = gSel && gSel.options[gSel.selectedIndex] ? gSel.options[gSel.selectedIndex].text : '';
+            var dateVal = document.getElementById('maint-date') ? document.getElementById('maint-date').value : '';
+            var nextVal = document.getElementById('maint-next') ? document.getElementById('maint-next').value : '';
+            var invoiceUrl = document.getElementById('maint-invoice-url') ? (document.getElementById('maint-invoice-url').value || '').trim() : '';
+            var msgEl = document.getElementById('msg-maintenance');
+            if (!vehicleId) { if (msgEl) { msgEl.textContent = 'Choisissez un véhicule.'; msgEl.className = 'msg err'; } return; }
+            if (!task) { if (msgEl) { msgEl.textContent = 'Saisissez la tâche / description.'; msgEl.className = 'msg err'; } return; }
+            sendData({ action: 'maintenance', vehicle_id: vehicleId, garage_id: garageId || null, garage_name: garageName || null, description: task, intervention_date: dateVal || null, next_due_date: nextVal || null, invoice_url: invoiceUrl || null });
+            if (msgEl) { msgEl.textContent = 'Envoi en cours...'; msgEl.className = 'msg ok'; }
+          });
+        }
+        var btnFuel = document.getElementById('btn-fuel');
+        if (btnFuel && !btnFuel._fuelBound) {
+          btnFuel._fuelBound = true;
+          btnFuel.addEventListener('click', function() {
+            var fv = document.getElementById('fuel-vehicle');
+            var fd = document.getElementById('fuel-date');
+            var fl = document.getElementById('fuel-liters');
+            var fp = document.getElementById('fuel-price');
+            var msgFuel = document.getElementById('msg-fuel');
+            var vehicleId = fv ? fv.value : '';
+            var dateVal = fd ? fd.value : '';
+            var liters = fl ? parseFloat(fl.value) : NaN;
+            var totalPrice = fp ? parseFloat(fp.value) : null;
+            if (!vehicleId) { if (msgFuel) { msgFuel.textContent = 'Choisissez un véhicule.'; msgFuel.className = 'msg err'; } return; }
+            if (isNaN(liters) || liters < 0) { if (msgFuel) { msgFuel.textContent = 'Saisissez les litres.'; msgFuel.className = 'msg err'; } return; }
+            sendData({ action: 'fuel', vehicle_id: vehicleId, date: dateVal || null, liters: liters, total_price: isNaN(totalPrice) ? null : totalPrice });
+            if (msgFuel) { msgFuel.textContent = 'Envoi en cours...'; msgFuel.className = 'msg ok'; }
+          });
+        }
+      }
+
+      var tgParams = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) ? '&telegram_id=' + encodeURIComponent(String(window.Telegram.WebApp.initDataUnsafe.user.id)) : '';
+      function openHistorique(vehicleId, immat) {
+        var modal = document.getElementById('historique-modal');
+        var listEl = document.getElementById('historique-list');
+        var immatEl = document.getElementById('historique-immat');
+        if (!modal || !listEl) return;
+        if (immatEl) immatEl.textContent = 'Véhicule : ' + (immat || '—');
+        listEl.innerHTML = '<p class="hint">Chargement…</p>';
+        modal.style.display = 'block';
+        fetch(API_BASE + '?list=maintenance_logs&vehicle_id=' + encodeURIComponent(vehicleId) + tgParams).then(function(r) { return r.json(); }).then(function(logs) {
+          listEl.innerHTML = '';
+          if (!logs || logs.length === 0) {
+            listEl.innerHTML = '<p class="hint">Aucune intervention enregistrée.</p>';
+            return;
+          }
+          logs.forEach(function(log) {
+            var p = document.createElement('p');
+            p.style.marginBottom = '8px';
+            p.style.fontSize = '14px';
+            p.innerHTML = escapeHtml(log.description || '—') + ' — ' + formatDateFr(log.intervention_date) + (log.cost ? ' — ' + (log.cost + ' €') : '') + (log.invoice_url ? ' <a href="' + escapeHtml(log.invoice_url) + '" target="_blank" rel="noopener">Lien facture</a>' : '');
+            listEl.appendChild(p);
+          });
+        }).catch(function() { listEl.innerHTML = '<p class="hint msg err">Impossible de charger.</p>'; });
+      }
+      document.getElementById('historique-close').addEventListener('click', function() {
+        var modal = document.getElementById('historique-modal');
+        if (modal) modal.style.display = 'none';
+      });
+
+      var addFirstBtn = document.getElementById('btn-add-first-vehicle');
+      if (addFirstBtn) {
+        addFirstBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          if (tg && tg.openLink) tg.openLink(window.location.origin || 'https://' + (window.location.hostname || ''));
+          else window.open(window.location.origin || '', '_blank');
+        });
+      }
+
+      document.getElementById('btn-km').addEventListener('click', function() {
+        var immat = (document.getElementById('km-immat').value || '').trim().toUpperCase();
+        var raw = (document.getElementById('km-value').value || '').replace(/\s/g, '');
+        var value = parseInt(raw, 10);
+        if (!immat) { showMsg('msg-km', 'Saisissez une immatriculation.', false); return; }
+        if (isNaN(value) || value < 0) { showMsg('msg-km', 'Saisissez un kilométrage valide.', false); return; }
+        sendData({ action: 'km', immat: immat, value: value });
+        setTimeout(function() { loadVehicleCards(); }, 1500);
+      });
+
+      document.getElementById('btn-ct').addEventListener('click', function() {
+        var immat = (document.getElementById('ct-immat').value || '').trim().toUpperCase();
+        var date = (document.getElementById('ct-date').value || '').trim();
+        if (!immat) { showMsg('msg-ct', 'Saisissez une immatriculation.', false); return; }
+        if (!date) { showMsg('msg-ct', 'Choisissez une date.', false); return; }
+        sendData({ action: 'ct', immat: immat, date: date });
+        setTimeout(function() { loadVehicleCards(); }, 1500);
+      });
+    })();
+  </script>
+</body>
+</html>
